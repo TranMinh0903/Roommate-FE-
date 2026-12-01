@@ -1,0 +1,152 @@
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 26px;
+}
+
+.campus {
+  flex: 0 1 330px;
+}
+
+.price {
+  flex: 1 1 200px;
+}
+
+.distance {
+  flex: 3 1 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.label {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.hint {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.num {
+  min-width: 44px;
+  padding: 9px 12px;
+  text-align: center;
+}
+
+.unit {
+  margin: 0 4px 0 2px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.vehicle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.8);
+}
+
+.vehicle select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding: 9px 22px 9px 0;
+  border: 0;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.vehicle svg {
+  position: absolute;
+  right: 12px;
+  pointer-events: none;
+  color: var(--muted);
+}
+
+.more {
+  -webkit-appearance: none;
+  appearance: none;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.55);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.more:hover {
+  background: var(--white);
+}
+
+.count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--white);
+  font-size: 12px;
+}
+
+@media (max-width: 760px) {
+  .campus,
+  .distance {
+    flex: 1 1 100%;
+  }
+  /* Mức giá và Bộ lọc khác chung một hàng cho đỡ dài */
+  .price,
+  .more {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+  }
+  .more {
+    justify-content: center;
+    padding: 0 12px;
+  }
+}

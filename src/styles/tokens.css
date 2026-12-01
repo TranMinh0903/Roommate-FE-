@@ -1,0 +1,57 @@
+/*
+ * Biến thiết kế dùng chung cho cả app (phong cách kính sáng).
+ * Đổi màu, bo góc, bóng ở đây thay vì sửa từng file CSS.
+ */
+:root {
+  /* Chữ */
+  --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Màu chữ và nền */
+  --ink: #0e1222;
+  --ink-hover: #262b45;
+  --ink-2: #2e3348;
+  --muted: #4a5068;
+  --muted-2: #5a6078;
+  --bg: #f2f4f9;
+  --white: #ffffff;
+  --line: rgba(14, 18, 34, 0.08);
+  --line-strong: rgba(14, 18, 34, 0.12);
+
+  /* Màu thương hiệu */
+  --primary: #3e47c4;
+  --primary-ink: #2f379e;
+  --primary-soft: rgba(62, 71, 196, 0.08);
+  --violet: #7b3fcb;
+  --rose: #c2465a;
+  --gradient-brand: linear-gradient(90deg, #3e47c4 0%, #7b3fcb 55%, #c2465a 100%);
+  --gradient-brand-diag: linear-gradient(135deg, #3e47c4, #7b3fcb 60%, #c2465a);
+
+  /* Màu trạng thái */
+  --success: #1f7a4d;
+  --success-ink: #1f5f3f;
+  --success-bg: #ddf3e8;
+  --warning-ink: #8a4b0f;
+  --warning-bg: #fff1db;
+  --danger: #b42335;
+  --danger-bg: #fde4e7;
+
+  /* Kính */
+  --glass-bg: rgba(255, 255, 255, 0.55);
+  --glass-border: rgba(255, 255, 255, 0.85);
+  --glass-cap-bg: rgba(255, 255, 255, 0.72);
+  --glass-blur: blur(28px) saturate(180%);
+  --shadow-glass: inset 0 1px 0 #ffffff, 0 24px 60px rgba(30, 40, 90, 0.12);
+  --shadow-card: 0 24px 60px rgba(30, 40, 90, 0.14);
+  --shadow-pop: 0 12px 30px rgba(14, 18, 34, 0.25);
+
+  /* Bo góc */
+  --radius-sm: 14px;
+  --radius-md: 20px;
+  --radius-lg: 28px;
+  --radius-xl: 36px;
+  --radius-pill: 999px;
+
+  /* Khung trang */
+  --container: 1200px;
+  --gutter: 24px;
+}

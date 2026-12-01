@@ -1,0 +1,36 @@
+.split {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px 24px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.titles {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 720px;
+}
+
+.lead {
+  margin: 0;
+  max-width: 380px;
+  font-size: 17px;
+  line-height: 27px;
+  color: var(--muted);
+}
+
+.stack .lead {
+  max-width: 560px;
+}
+
+.stack .titles {
+  max-width: none;
+}

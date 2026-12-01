@@ -1,0 +1,395 @@
+/* Khung kính bao quanh bản đồ */
+.frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border-radius: 24px;
+  overflow: hidden;
+  background: #e7ebf4;
+  isolation: isolate;
+}
+
+.map {
+  position: absolute;
+  inset: 0;
+  background: #e7ebf4;
+  font-family: var(--font-sans);
+}
+
+/* Làm dịu màu ô bản đồ cho hợp nền sáng */
+.tiles {
+  filter: saturate(0.55) brightness(1.04) contrast(0.92);
+}
+
+/* Leaflet bọc mỗi ghim trong một div 0x0 đặt đúng tọa độ; nút bên trong tự canh giữa */
+.markerIcon,
+.campusIcon {
+  background: none;
+  border: 0;
+}
+
+.pin {
+  -webkit-appearance: none;
+  appearance: none;
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, calc(-100% - 6px));
+  padding: 6px 10px;
+  border: 1px solid var(--white);
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 6px 16px rgba(14, 18, 34, 0.16);
+  font: 700 13px/16px var(--font-sans);
+  color: var(--ink);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.pin::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  background: inherit;
+  transform: rotate(45deg);
+  border-right: 1px solid var(--white);
+  border-bottom: 1px solid var(--white);
+}
+
+/* Dãy có tin đang đẩy: chấm màu thương hiệu ở góc */
+.pinFeatured::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--white);
+  border-radius: 50%;
+  background: var(--gradient-brand-diag);
+}
+
+.pin:hover,
+.pinOn {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--white);
+}
+
+.pinOn {
+  transform: translate(-50%, calc(-100% - 6px)) scale(1.12);
+}
+
+.pin:hover::after,
+.pinOn::after {
+  border-color: var(--ink);
+}
+
+.cluster {
+  -webkit-appearance: none;
+  appearance: none;
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  border: 3px solid rgba(255, 255, 255, 0.9);
+  border-radius: 50%;
+  background: rgba(62, 71, 196, 0.88);
+  box-shadow: 0 0 0 8px rgba(62, 71, 196, 0.14);
+  font: 700 14px/1 var(--font-sans);
+  color: var(--white);
+  cursor: pointer;
+}
+
+.campusIcon {
+  display: block;
+}
+
+.campusDot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--ink);
+  color: var(--white);
+  box-shadow: 0 0 0 6px rgba(14, 18, 34, 0.12);
+}
+
+.campusLabel {
+  position: absolute;
+  left: 26px;
+  top: 0;
+  transform: translateY(-50%);
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--white);
+  font: 600 12px/16px var(--font-sans);
+  color: var(--ink);
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(14, 18, 34, 0.12);
+}
+
+/* ---- Nút và khối đè lên bản đồ (trên các lớp của Leaflet, z-index tới 1000) ---- */
+
+.areaBtn {
+  -webkit-appearance: none;
+  appearance: none;
+  position: absolute;
+  z-index: 1100;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--white);
+  font: 600 14px/20px var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(14, 18, 34, 0.24);
+}
+
+.areaBtn:hover {
+  background: var(--ink-hover);
+}
+
+.loading {
+  position: absolute;
+  z-index: 1100;
+  top: 16px;
+  left: 16px;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.92);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.zoom {
+  position: absolute;
+  z-index: 1100;
+  top: 16px;
+  right: 14px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 6px 16px rgba(14, 18, 34, 0.12);
+}
+
+.zoom button,
+.locate {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.zoom button + button {
+  border-top: 1px solid var(--line);
+}
+
+.zoom button:hover,
+.locate:hover {
+  background: var(--white);
+}
+
+.locate {
+  position: absolute;
+  z-index: 1100;
+  top: 120px;
+  right: 14px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 6px 16px rgba(14, 18, 34, 0.12);
+}
+
+/* Chú thích và thẻ dãy trọ đang chọn nằm trên dòng ghi nguồn bản đồ (bắt buộc phải thấy) */
+.legend,
+.dock {
+  position: absolute;
+  z-index: 1100;
+  left: 14px;
+  right: 14px;
+  bottom: 30px;
+}
+
+.legend {
+  padding: 10px 14px;
+  border-radius: 16px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--ink-2);
+  box-shadow: none;
+}
+
+.dock {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 44px 10px 10px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.94);
+}
+
+.dockPhoto {
+  flex: 0 0 auto;
+  width: 128px;
+  height: 96px;
+  border-radius: 16px;
+  overflow: hidden;
+  background-image: linear-gradient(135deg, #d9def6 0%, #ecddf4 55%, #f8e2d8 100%);
+}
+
+.dockBody {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  flex: 1 1 auto;
+  padding: 2px 4px;
+}
+
+.dockPrice {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.dockPrice span {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.dockTitle {
+  max-width: 100%;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dockTravel {
+  font-size: 13px;
+  color: var(--success-ink);
+}
+
+.dockTravel span {
+  color: #3d6b53;
+}
+
+.dockLinks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-top: 2px;
+}
+
+.dockLink {
+  -webkit-appearance: none;
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 600 14px/20px var(--font-sans);
+  color: var(--primary);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.dockLink:hover {
+  color: var(--ink);
+}
+
+.dockMore {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.dockClose {
+  -webkit-appearance: none;
+  appearance: none;
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(14, 18, 34, 0.06);
+  color: var(--muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.dockClose:hover {
+  background: rgba(14, 18, 34, 0.12);
+  color: var(--ink);
+}
+
+/* Ghi nguồn bản đồ: chữ nhỏ, nền kính */
+.frame :global(.leaflet-control-attribution) {
+  padding: 2px 8px;
+  border-top-left-radius: 8px;
+  background: rgba(255, 255, 255, 0.8);
+  font: 500 10px/16px var(--font-sans);
+  color: var(--muted);
+}
+
+.frame :global(.leaflet-control-attribution a) {
+  color: var(--muted);
+}
+
+@media (max-width: 640px) {
+  .dockPhoto {
+    width: 96px;
+    height: 80px;
+  }
+  .areaBtn {
+    top: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pin {
+    transition: none;
+  }
+}

@@ -1,0 +1,74 @@
+.pager {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 8px 8px 8px 16px;
+  border-radius: var(--radius-md);
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 -8px 24px rgba(30, 40, 90, 0.08);
+}
+
+.text {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.pg {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 40px;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.6);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.pg:hover:not(:disabled) {
+  background: var(--white);
+}
+
+.pg:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.on,
+.on:hover:not(:disabled) {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--white);
+}
+
+.gap {
+  border-color: transparent;
+  background: transparent;
+  cursor: default;
+}
+
+@media (max-width: 520px) {
+  .pg {
+    min-width: 34px;
+    padding: 0 6px;
+  }
+}

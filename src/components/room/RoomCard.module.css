@@ -1,0 +1,121 @@
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 24px;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card:has(.title:hover) {
+  transform: translateY(-2px);
+}
+
+.media {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: 18px;
+  overflow: hidden;
+  background-image: linear-gradient(135deg, #d9def6 0%, #ecddf4 55%, #f8e2d8 100%);
+}
+
+.badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+}
+
+.newBadge {
+  color: var(--success);
+}
+
+.save {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--rose);
+  cursor: pointer;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 8px 10px;
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.title::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.title:focus-visible {
+  outline: none;
+}
+
+.title:focus-visible::after {
+  outline: 3px solid var(--violet);
+  outline-offset: 2px;
+}
+
+.meta {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.price {
+  margin-top: 2px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.price span {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.skeleton .media,
+.line {
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.line {
+  display: block;
+  height: 12px;
+  border-radius: 6px;
+  background: rgba(14, 18, 34, 0.08);
+}
+
+@keyframes pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .skeleton .media,
+  .line {
+    animation: none;
+    transition: none;
+  }
+}

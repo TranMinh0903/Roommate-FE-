@@ -1,0 +1,64 @@
+.pill {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 40px;
+  padding: 9px 14px;
+  border: 1px solid rgba(14, 18, 34, 0.08);
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.7);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  color: var(--ink);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pill:hover {
+  background: var(--white);
+}
+
+.pill:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.on,
+.on:hover {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--white);
+}
+
+.on:hover {
+  background: var(--ink-hover);
+}
+
+.seg {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: rgba(14, 18, 34, 0.06);
+}
+
+.seg button {
+  -webkit-appearance: none;
+  appearance: none;
+  min-height: 36px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--muted);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.seg .segOn {
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: 0 2px 6px rgba(14, 18, 34, 0.1);
+}

@@ -1,0 +1,6 @@
+# Mọi file chữ lưu xuống dòng kiểu LF trên git, kể cả khi code trên Windows (đỡ cảnh báo CRLF và đỡ diff cả file)
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.woff binary
+*.woff2 binary
