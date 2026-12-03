@@ -1,0 +1,125 @@
+.dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.96);
+  color: var(--ink);
+  box-shadow: var(--shadow-card);
+}
+
+.dialog::backdrop {
+  background: rgba(14, 18, 34, 0.42);
+  backdrop-filter: blur(4px);
+}
+
+.dialog[open] {
+  animation: pop 0.18s ease-out;
+}
+
+.lg {
+  width: min(760px, calc(100vw - 32px));
+}
+
+.full {
+  width: min(1200px, calc(100vw - 32px));
+  background: rgba(14, 18, 34, 0.94);
+  color: var(--white);
+}
+
+.inner {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 50px);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 24px 24px 12px;
+}
+
+.title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.sub {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.full .sub {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(14, 18, 34, 0.06);
+  color: inherit;
+  cursor: pointer;
+}
+
+.full .close {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.close:hover {
+  background: rgba(14, 18, 34, 0.12);
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 24px 20px;
+  overflow-y: auto;
+}
+
+.foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 24px 20px;
+  border-top: 1px solid var(--line);
+}
+
+@keyframes pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@media (max-width: 600px) {
+  .head {
+    padding: 20px 18px 10px;
+  }
+  .body {
+    padding: 4px 18px 16px;
+  }
+  .foot {
+    flex-wrap: wrap;
+    padding: 14px 18px 18px;
+  }
+  .foot > * {
+    flex: 1 1 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dialog[open] {
+    animation: none;
+  }
+}

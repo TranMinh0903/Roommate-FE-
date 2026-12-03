@@ -1,20 +1,23 @@
+import { useTranslation } from 'react-i18next'
 import { Accordion } from '@/components/ui/Accordion'
-import { FAQS } from '../content'
+import { FAQ_KEYS } from '../content'
 import styles from './Faq.module.css'
 
 export function Faq() {
+  const { t } = useTranslation()
+  const items = FAQ_KEYS.map((key) => ({ question: t(`landing.faq.items.${key}.q`), answer: t(`landing.faq.items.${key}.a`) }))
   return (
     <section id="hoi-dap" className={styles.section} aria-labelledby="faq-title">
       <div className={`container ${styles.inner}`}>
         <div className={`reveal ${styles.head}`}>
-          <div className="eyebrow">Hỏi đáp</div>
+          <div className="eyebrow">{t('landing.faq.eyebrow')}</div>
           <h2 id="faq-title" className="section-title">
-            Câu hỏi <span className="grad-text">hay gặp</span>
+            {t('landing.faq.title1')} <span className="grad-text">{t('landing.faq.title2')}</span>
           </h2>
-          <p>Chưa thấy câu trả lời? Gửi câu hỏi cho nhóm qua mục Liên hệ ở cuối trang.</p>
+          <p>{t('landing.faq.lead')}</p>
         </div>
         <div className={styles.list}>
-          <Accordion items={FAQS} />
+          <Accordion items={items} />
         </div>
       </div>
     </section>

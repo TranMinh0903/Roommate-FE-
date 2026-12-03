@@ -1,27 +1,28 @@
+import { useEffect } from 'react'
+import { useTranslation } from 'react-i18next'
 import { paths } from '@/routes'
 import { PageShell } from '@/components/layout/PageShell'
 import { Button } from '@/components/ui/Button'
 import styles from './PlaceholderPage.module.css'
 
-type PlaceholderPageProps = {
-  title: string
-  /** Tên tấm thiết kế tương ứng trên canvas, để người code biết xem ở đâu */
-  design: string
-}
+export type PlaceholderKey = 'appointments' | 'messages' | 'buildings' | 'newListing' | 'viewings' | 'roommates' | 'guide' | 'terms' | 'privacy' | 'support' | 'rules'
 
-// Trang giữ chỗ cho những màn đã có thiết kế nhưng chưa code.
-export default function PlaceholderPage({ title, design }: PlaceholderPageProps) {
+// Trang giữ chỗ cho những màn đã có thiết kế nhưng chưa code (tên tấm thiết kế ghi ở mục placeholder trong file ngôn ngữ).
+export default function PlaceholderPage({ page }: { page: PlaceholderKey }) {
+  const { t } = useTranslation()
+  const title = t(`placeholder.pages.${page}`)
+  useEffect(() => {
+    document.title = `${title} · RoomMate`
+  }, [title])
   return (
     <PageShell>
       <div className={styles.wrap}>
         <div className={`glass ${styles.card}`}>
-          <span className="eyebrow">Đang làm</span>
+          <span className="eyebrow">{t('placeholder.eyebrow')}</span>
           <h1>{title}</h1>
-          <p>
-            Màn này đã có thiết kế trên canvas (tấm <b>{design}</b>) và sẽ được code ở các bước sau.
-          </p>
+          <p>{t('placeholder.text')}</p>
           <Button to={paths.home} variant="outline" iconLeft="back">
-            Về trang chủ
+            {t('common.backHome')}
           </Button>
         </div>
       </div>

@@ -1,5 +1,5 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from '@/components/nav/AppLink'
 import { Icon, type IconName } from './Icon'
 import styles from './Button.module.css'
 
@@ -12,6 +12,8 @@ type BaseProps = {
   iconLeft?: IconName
   iconRight?: IconName
   className?: string
+  /** Đang gửi: hiện vòng xoay thay cho icon, khóa nút */
+  loading?: boolean
   children: ReactNode
 }
 
@@ -24,12 +26,12 @@ type AsButton = BaseProps & { to?: never; href?: never } & Omit<ButtonHTMLAttrib
 export type ButtonProps = AsRouterLink | AsAnchor | AsButton
 
 export function Button(props: ButtonProps) {
-  const { variant = 'dark', size = 'md', iconLeft, iconRight, className, children, ...rest } = props
-  const cls = [styles.btn, styles[variant], styles[size], className].filter(Boolean).join(' ')
+  const { variant = 'dark', size = 'md', iconLeft, iconRight, className, loading = false, children, ...rest } = props
+  const cls = [styles.btn, styles[variant], styles[size], loading && styles.loading, className].filter(Boolean).join(' ')
   const iconSize = size === 'sm' ? 15 : 17
   const content = (
     <>
-      {iconLeft && <Icon name={iconLeft} size={iconSize} strokeWidth={2.2} />}
+      {loading ? <span className={styles.spinner} aria-hidden="true" /> : iconLeft && <Icon name={iconLeft} size={iconSize} strokeWidth={2.2} />}
       {children}
       {iconRight && <Icon name={iconRight} size={iconSize} strokeWidth={2.2} />}
     </>
@@ -50,9 +52,9 @@ export function Button(props: ButtonProps) {
       </a>
     )
   }
-  const { type = 'button', ...buttonProps } = rest as AsButton
+  const { type = 'button', disabled, ...buttonProps } = rest as AsButton
   return (
-    <button type={type} className={cls} {...buttonProps}>
+    <button type={type} className={cls} disabled={disabled || loading} aria-busy={loading || undefined} {...buttonProps}>
       {content}
     </button>
   )

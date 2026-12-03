@@ -1,11 +1,12 @@
 # RoomMate · Frontend
 
 React 19, TypeScript, Vite. Giao diện bám theo các màn đã thiết kế trên canvas (phong cách kính sáng).
-Backend: `D:\FPTStudy\Backend-RoomMate` (ASP.NET Core, PostgreSQL + PostGIS). Kiểu dữ liệu và endpoint ở FE khớp code backend ngày 01/12/2026.
+Backend: `D:\FPTStudy\Backend-RoomMate` (ASP.NET Core, PostgreSQL + PostGIS). Kiểu dữ liệu và endpoint ở FE khớp code backend ngày 02/12/2026.
+Giao diện song ngữ Việt - Anh (nút VI | EN trên thanh menu).
 
 ## Chạy trên máy
 
-Cần **Node.js 20.19 trở lên** (hoặc 22.12 trở lên). Kiểm tra bằng `node -v`.
+Cần **Node.js 22.12 trở lên** (thư viện song ngữ i18next đòi bản này). Kiểm tra bằng `node -v`; máy đang dùng Node 20 thì cài bản LTS mới ở https://nodejs.org rồi mở lại terminal.
 
 Mở terminal ở thư mục project (PowerShell, hoặc trong VS Code: menu Terminal → New Terminal), gõ từng lệnh:
 
@@ -19,7 +20,7 @@ npm run dev
 
 Mở http://localhost:5173. Dừng bằng `Ctrl + C`.
 
-`npm install` chạy lần đầu, và chạy lại mỗi khi `package.json` có thư viện mới (ví dụ sau khi `git pull` code của bạn khác). Thiếu thư viện thì `npm run dev` báo lỗi kiểu `Failed to resolve import "leaflet"`.
+`npm install` chạy lần đầu, và chạy lại mỗi khi `package.json` có thư viện mới (ví dụ sau khi `git pull` code của bạn khác, hoặc bản này vừa thêm `i18next`, `react-i18next`). Thiếu thư viện thì `npm run dev` báo lỗi kiểu `Failed to resolve import "react-i18next"`.
 
 | Lệnh | Việc |
 | --- | --- |
@@ -35,22 +36,33 @@ Code trên GitHub: https://github.com/TranMinh0903/Roommate-FE-
 ```
 src/
   api/              Gọi backend. Mỗi file ghi sẵn endpoint ở đầu file
-    client.ts       Hàm request() dùng chung: địa chỉ API, token, bóc { content } và đổi lỗi thành ApiError
-    errors.ts       Câu báo lỗi tiếng Việt theo error.code của backend
+    client.ts       Hàm request() dùng chung: địa chỉ API, gắn token, mã thiết bị, bóc { content }, đổi lỗi thành ApiError, gặp 401 thì làm mới token rồi gửi lại
+    errors.ts       Câu báo lỗi theo error.code của backend (chữ nằm ở i18n/locales, mục errors)
+    auth.ts         Đăng ký, OTP, đăng nhập, làm mới token, đăng xuất, quên và đổi mật khẩu
     catalog.ts      Trường, tiện ích (GET /api/campuses, /api/amenities)
-    rooms.ts        Tìm phòng, ghim bản đồ (GET /api/rooms, /api/rooms/map)
-    mock/           Dữ liệu giả và bản giả của tìm kiếm, dùng khi chưa nối backend
+    rooms.ts        Tìm phòng, bản đồ, chi tiết phòng, hiện số, ước tính chi phí, đánh giá, đặt lịch, mở chat
+    saved.ts        Tin đã lưu, phòng đã xem
+    reports.ts      Báo cáo tin
+    mock/           Dữ liệu giả (tài khoản, phòng, tin đã lưu...), dùng khi chưa nối backend
+  auth/             Phiên đăng nhập (session.ts), chặn trang theo vai trò (RequireAuth.tsx)
+  i18n/             Song ngữ: index.ts khởi tạo, locales/vi.ts (bản gốc) và locales/en.ts
   components/
-    ui/             Button, Badge, Icon, Photo, Accordion, Pill, Segmented, FieldSelect
+    ui/             Button, Badge, Icon, Photo, Accordion, Pill, Segmented, FieldSelect, Dialog, Toaster (thông báo nhỏ)
+    form/           Ô nhập có nhãn và báo lỗi, ô mật khẩu (kèm quy tắc), ô mã OTP
     layout/         Thanh menu, chân trang, khung trang, nền màu
     room/           Thẻ phòng: RoomCard (trang chủ), RoomResultCard (trang tìm kiếm)
+    nav/            Link, NavLink, useAppNavigate: bản có hiệu ứng chuyển trang của react-router
   features/
     landing/        Trang chủ: sections/ là từng khối, content.ts là phần chữ
     search/         Trang tìm kiếm: searchState.ts (bộ lọc ↔ URL ↔ tham số API), bản đồ, bộ lọc, phân trang
-  hooks/            useAsync (gọi API, theo dõi đang tải và lỗi), useMediaQuery
-  lib/              Định dạng tiền, khoảng cách, thời gian; chữ tiếng Việt cho giá trị của backend; giới hạn lấy từ SRS
+    auth/           Đăng nhập, đăng ký (chọn vai trò → thông tin → OTP), quên mật khẩu
+    account/        Tài khoản: đổi mật khẩu, thanh tab của khu tài khoản
+    room/           Chi tiết phòng: ảnh, liên hệ, các khối thông tin, ước tính chi phí, đánh giá, đặt lịch, báo cáo
+    saved/          Phòng đã lưu và đã xem; useSavedRooms.ts dùng chung cho mọi nút tim
+  hooks/            useAsync (gọi API, theo dõi đang tải và lỗi, nhớ kết quả gần đây), useMediaQuery
+  lib/              Định dạng tiền, khoảng cách, thời gian theo ngôn ngữ; chữ cho giá trị của backend; kiểm tra ô nhập; giới hạn lấy từ SRS; hiệu ứng chuyển trang (viewTransition.ts)
   pages/            Trang giữ chỗ cho màn chưa code, trang 404
-  styles/           tokens.css (màu, bo góc, bóng), global.css
+  styles/           tokens.css (màu, bo góc, bóng), global.css, transitions.css (hiệu ứng chuyển trang)
   types/            Kiểu dữ liệu, khớp DTO của backend
   routes.ts         Đường dẫn các trang
   App.tsx           Khai báo route
@@ -62,10 +74,37 @@ public/images/      Ảnh minh họa
 - Mỗi component gồm `TenComponent.tsx` và `TenComponent.module.css` đặt cạnh nhau.
 - Màu, bo góc, bóng lấy từ biến trong `src/styles/tokens.css` (ví dụ `var(--primary)`).
 - Import qua alias `@/`, ví dụ `import { Button } from '@/components/ui/Button'`.
-- Chữ hiển thị viết tiếng Việt; tên biến, hàm, file viết tiếng Anh.
+- Không viết chữ hiển thị thẳng trong JSX. Thêm khóa vào `src/i18n/locales/vi.ts` và `en.ts`, rồi dùng `t('khoa')` (xem mục Song ngữ). Tên biến, hàm, file viết tiếng Anh; chú thích trong code viết tiếng Việt.
 - Đường dẫn trang lấy từ `paths` trong `src/routes.ts`, không gõ tay chuỗi URL.
 - Con số giới hạn (độ dài tiêu đề, số ảnh, bán kính, số phút...) lấy từ `src/lib/rules.ts`.
-- Backend chỉ trả tiếng Anh (loại phòng, tên tiện ích, mã lỗi). Chữ tiếng Việt nằm ở `src/lib/labels.ts` và `src/api/errors.ts`.
+- Backend chỉ trả tiếng Anh (loại phòng, tên tiện ích, mã lỗi). `src/lib/labels.ts` và `src/api/errors.ts` đổi chúng thành chữ theo ngôn ngữ đang chọn.
+- Gọi API trong component qua `useAsync` (đang tải, lỗi, thử lại). Báo nhanh "Đã lưu", "Đã chép đường dẫn" bằng `toast()` trong `src/components/ui/toast.ts`.
+
+## Song ngữ (react-i18next)
+
+- Chữ nằm ở `src/i18n/locales/vi.ts` (bản gốc) và `en.ts`. `en.ts` khai báo kiểu theo `vi.ts`, nên thiếu khóa hay gõ sai tên khóa thì `npm run build` báo lỗi ngay.
+- Trong component: `const { t } = useTranslation()` rồi `t('auth.login.title')`. Chèn giá trị: `t('search.heading.all', { count: 12 })` với chữ `'{{count}} phòng đang cho thuê'`.
+- Khóa có số đếm viết hai bản `_one` và `_other` ở cả hai file (tiếng Anh cần số ít, số nhiều).
+- Ngoài component (hàm định dạng, câu báo lỗi): `import i18n from '@/i18n'` rồi `i18n.t(...)`. Tiền, số, ngày tự định dạng theo ngôn ngữ (`src/lib/format.ts`).
+- Ngôn ngữ chọn được lưu ở trình duyệt (`roommate.lang`). Lần đầu vào thì theo ngôn ngữ của trình duyệt. Backend chưa lưu ngôn ngữ theo tài khoản (ghi trong BAN_GIAO.md).
+
+## Đăng nhập và phiên
+
+- Đăng nhập xong, cặp token và thông tin người dùng lưu ở `localStorage` (`roommate.session`). Mọi request tự gắn `Authorization: Bearer ...` và `X-Device-Id`.
+- Access token sống 15 phút. Còn dưới 30 giây thì FE làm mới trước khi gửi. Backend vẫn trả 401 thì làm mới một lần rồi gửi lại đúng một lần.
+- Backend đổi refresh token mỗi lần làm mới, và coi việc dùng lại token cũ là bị lộ (đăng xuất mọi thiết bị). Vì vậy chỉ một nơi được làm mới tại một thời điểm: các request cùng lúc dùng chung một lần làm mới, các tab dùng khóa `navigator.locks`. Tab này đăng nhập, đăng xuất hay làm mới thì tab khác cập nhật theo.
+- Làm mới thất bại (hết hạn, bị thu hồi, tài khoản bị khóa): xóa phiên, trang đang cần đăng nhập tự chuyển về `/dang-nhap?tiep=<trang cũ>` kèm câu "Phiên đăng nhập đã hết".
+- Bọc route bằng `<RequireAuth roles={['Tenant']}>` để chặn khách và sai vai trò (xem `src/App.tsx`).
+- Trong component: `useUser()` lấy người đang đăng nhập (null nếu là khách); `logout()`, `logoutEverywhere()` trong `src/auth/session.ts`.
+
+Chế độ dữ liệu giả có sẵn tài khoản (mật khẩu đều là `Matkhau@123`, mã OTP luôn là `123456`):
+
+| Tài khoản | Vai trò |
+| --- | --- |
+| `sinhvien@roommate.vn` hoặc `0901 234 567` | Người thuê (đã lưu sẵn 6 tin) |
+| `chutro@roommate.vn` hoặc `0912 345 678` | Chủ trọ |
+
+Dữ liệu giả lưu ở trình duyệt (key `roommate.mock.db`). Muốn làm lại từ đầu: mở Console của trình duyệt (F12) gõ `resetMockDb()` rồi tải lại trang.
 
 ## Nối backend thật
 
@@ -81,7 +120,18 @@ VITE_API_PROXY=http://localhost:5163
 
 3. Chạy lại `npm run dev`. Vite chuyển tiếp mọi request `/api/...` và `/hubs/...` (SignalR) sang backend nên không vướng CORS.
 
-Backend luôn trả `{ statusCode, message, content, error }`. `request()` trong `src/api/client.ts` tự lấy `content`; khi lỗi thì ném `ApiError` có `code` (ví dụ `INVALID_CREDENTIALS`), `fieldErrors` theo từng ô và `message` tiếng Việt để hiện luôn.
+Backend luôn trả `{ statusCode, message, content, error }`. `request()` trong `src/api/client.ts` tự lấy `content`; khi lỗi thì ném `ApiError` có `code` (ví dụ `INVALID_CREDENTIALS`), `fieldErrors` theo từng ô và `message` theo ngôn ngữ đang chọn để hiện luôn.
+
+## Hiệu ứng chuyển trang
+
+Dùng View Transition API có sẵn của trình duyệt (Chrome, Edge, Safari 18+); trình duyệt chưa hỗ trợ hoặc người dùng bật "giảm chuyển động" thì đổi trang bình thường.
+
+- Đổi trang: trang mới hiện trong một ô cửa nở ra từ đúng chỗ vừa bấm, trang cũ lùi ra sau. Quay lại thì ô cửa khép về chỗ cũ.
+- Bấm thẻ phòng: ảnh trên thẻ bay vào khung ảnh lớn của trang chi tiết; Quay lại thì ảnh bay về đúng thẻ, cuộn về đúng chỗ.
+- Đổi VI | EN: chữ mới loang ra từ nút như vệt mực.
+- Đăng nhập ↔ đăng ký ↔ quên mật khẩu: khung ảnh đứng yên, thẻ form đổi dáng; các bước đăng ký trượt qua lại; gửi sai thì thẻ lắc nhẹ.
+
+Trong code: dùng `Link`, `NavLink` từ `@/components/nav/AppLink` và `useAppNavigate()` thay cho bản của react-router để có hiệu ứng. Logic ở `src/lib/viewTransition.ts`, CSS ở `src/styles/transitions.css`.
 
 ## Bản đồ
 
@@ -94,14 +144,18 @@ Máy chủ ô bản đồ của OpenStreetMap chỉ cho dùng ít (đồ án, ch
 | --- | --- | --- |
 | `/` | Trang chủ | Đã code |
 | `/tim-phong` | Tìm kiếm | Đã code (danh sách, bộ lọc, bản đồ, phân trang) |
-| `/phong/:id` | Chi tiết phòng | Có thiết kế, chưa code |
-| `/dang-nhap` | Đăng nhập, đăng ký | Có thiết kế, chưa code |
-| `/da-luu` | Phòng đã lưu | Có thiết kế, chưa code |
-| `/lich-hen` | Lịch hẹn xem phòng | Có thiết kế, chưa code |
-| `/tin-nhan` | Tin nhắn | Có thiết kế, chưa code |
-| `/chu-tro/day-tro` | Dãy trọ của tôi | Có thiết kế, chưa code |
-| `/chu-tro/dang-phong` | Đăng phòng | Có thiết kế, chưa code |
-| `/chu-tro/lich-xem` | Lịch xem phòng | Có thiết kế, chưa code |
+| `/phong/:id` | Chi tiết phòng | Đã code (ảnh, hiện số, chat, đặt lịch, bảng giá, ước tính chi phí, đánh giá, phòng tương tự, báo cáo) |
+| `/dang-nhap` | Đăng nhập | Đã code. `?tiep=/da-luu`: đăng nhập xong quay lại trang đó |
+| `/dang-ky` | Đăng ký (vai trò → thông tin → OTP) | Đã code. `?vai-tro=chu-tro` chọn sẵn Chủ trọ |
+| `/quen-mat-khau` | Quên mật khẩu (OTP + mật khẩu mới) | Đã code |
+| `/tai-khoan/doi-mat-khau` | Tài khoản, đổi mật khẩu | Đã code, cần đăng nhập |
+| `/da-luu` | Phòng đã lưu | Đã code, chỉ Người thuê |
+| `/da-xem` | Phòng đã xem | Đã code, chỉ Người thuê |
+| `/lich-hen` | Lịch hẹn xem phòng | Có thiết kế, chưa code (chỉ Người thuê) |
+| `/tin-nhan` | Tin nhắn | Có thiết kế, chưa code (cần đăng nhập) |
+| `/chu-tro/day-tro` | Dãy trọ của tôi | Có thiết kế, chưa code (chỉ Chủ trọ) |
+| `/chu-tro/dang-phong` | Đăng phòng | Có thiết kế, chưa code (chỉ Chủ trọ) |
+| `/chu-tro/lich-xem` | Lịch xem phòng | Có thiết kế, chưa code (chỉ Chủ trọ) |
 
 ### Tham số trên URL của trang Tìm kiếm
 

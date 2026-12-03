@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from '@/components/nav/AppLink'
 import { paths } from '@/routes'
 import { Icon } from '@/components/ui/Icon'
 import styles from './Brand.module.css'

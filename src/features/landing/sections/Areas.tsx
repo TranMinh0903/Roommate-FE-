@@ -1,4 +1,5 @@
-import { Link } from 'react-router-dom'
+import { Link } from '@/components/nav/AppLink'
+import { useTranslation } from 'react-i18next'
 import { paths } from '@/routes'
 import { Icon } from '@/components/ui/Icon'
 import { Photo } from '@/components/ui/Photo'
@@ -7,28 +8,29 @@ import { SectionHeader } from './SectionHeader'
 import styles from './Areas.module.css'
 
 export function Areas() {
+  const { t } = useTranslation()
   return (
     <section id="khu-vuc" className={styles.section} aria-labelledby="areas-title">
       <div className={`container ${styles.inner}`}>
         <SectionHeader
-          eyebrow="Khu vực"
+          eyebrow={t('landing.areas.eyebrow')}
           id="areas-title"
           title={
             <>
-              Bạn học ở <span className="grad-text">khu nào?</span>
+              {t('landing.areas.title1')} <span className="grad-text">{t('landing.areas.title2')}</span>
             </>
           }
-          lead="Chọn một khu để xem phòng trong đó. Mỗi khu một nhịp sống, một mức giá."
+          lead={t('landing.areas.lead')}
         />
         <div className={styles.grid}>
           {AREAS.map((area) => (
             <Link key={area.slug} to={`${paths.search}?khu=${area.slug}`} className={`reveal ${styles.card}`}>
               <Photo src={area.photo} alt="" className={styles.photo} />
               <span className={`glass-cap ${styles.cap}`}>
-                <span className={styles.name}>{area.name}</span>
-                <span className={styles.near}>{area.near}</span>
+                <span className={styles.name}>{t(`landing.areas.items.${area.key}.name`)}</span>
+                <span className={styles.near}>{t(`landing.areas.items.${area.key}.near`)}</span>
                 <span className={styles.go}>
-                  Xem phòng <Icon name="arrow" size={16} />
+                  {t('landing.areas.go')} <Icon name="arrow" size={16} />
                 </span>
               </span>
             </Link>

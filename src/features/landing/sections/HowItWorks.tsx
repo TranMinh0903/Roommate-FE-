@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Badge } from '@/components/ui/Badge'
 import { Icon } from '@/components/ui/Icon'
 import { Photo } from '@/components/ui/Photo'
-import { STEPS } from '../content'
+import { formatMillions } from '@/lib/format'
+import { STEP_KEYS } from '../content'
 import { SectionHeader } from './SectionHeader'
 import styles from './HowItWorks.module.css'
 
 export function HowItWorks() {
+  const { t } = useTranslation()
   const [active, setActive] = useState(0)
   const stepRefs = useRef<(HTMLButtonElement | null)[]>([])
 
@@ -29,7 +32,7 @@ export function HowItWorks() {
     <section id="cach-dung" className={styles.section} aria-labelledby="how-title">
       <div className={`container ${styles.inner}`}>
         <div className={styles.phoneCol}>
-          <div className={styles.phone} role="img" aria-label={`Màn hình ứng dụng ở bước ${active + 1}: ${STEPS[active].title}`}>
+          <div className={styles.phone} role="img" aria-label={t('landing.how.phoneLabel', { n: active + 1, step: t(`landing.how.steps.${STEP_KEYS[active]}.title`) })}>
             <PhoneScreen step={active} />
           </div>
         </div>
@@ -37,18 +40,18 @@ export function HowItWorks() {
         <div className={styles.steps}>
           <SectionHeader
             layout="stack"
-            eyebrow="Cách dùng"
+            eyebrow={t('landing.how.eyebrow')}
             id="how-title"
             title={
               <>
-                Từ lúc tìm tới lúc <span className="grad-text">dọn vào</span>
+                {t('landing.how.title1')} <span className="grad-text">{t('landing.how.title2')}</span>
               </>
             }
           />
           <div className={styles.list}>
-            {STEPS.map((step, i) => (
+            {STEP_KEYS.map((key, i) => (
               <button
-                key={step.title}
+                key={key}
                 ref={(el) => {
                   stepRefs.current[i] = el
                 }}
@@ -60,8 +63,8 @@ export function HowItWorks() {
               >
                 <span className={styles.no}>0{i + 1}</span>
                 <span className={styles.stepText}>
-                  <span className={styles.stepTitle}>{step.title}</span>
-                  <span className={styles.stepDesc}>{step.text}</span>
+                  <span className={styles.stepTitle}>{t(`landing.how.steps.${key}.title`)}</span>
+                  <span className={styles.stepDesc}>{t(`landing.how.steps.${key}.text`)}</span>
                 </span>
               </button>
             ))}
@@ -75,13 +78,14 @@ export function HowItWorks() {
 const SCHOOLS = ['ĐH FPT TP.HCM', 'ĐH Bách Khoa', 'ĐH Kinh tế (UEH)', 'ĐH Khoa học Tự nhiên', 'ĐH Tôn Đức Thắng']
 
 function PhoneScreen({ step }: { step: number }) {
+  const { t } = useTranslation()
   if (step === 0)
     return (
       <div key={step} className={styles.screen}>
-        <div className={styles.screenTitle}>Bạn học ở đâu?</div>
+        <div className={styles.screenTitle}>{t('landing.how.phone.where')}</div>
         <div className={styles.fakeSearch}>
           <Icon name="search" size={16} />
-          Tìm trường
+          {t('landing.how.phone.findCampus')}
         </div>
         {SCHOOLS.map((s, i) => (
           <div key={s} className={i === 0 ? `${styles.opt} ${styles.optOn}` : styles.opt}>
@@ -89,7 +93,7 @@ function PhoneScreen({ step }: { step: number }) {
             <span className={i === 0 ? styles.dotOn : styles.dot} />
           </div>
         ))}
-        <div className={styles.fakeBtn}>Tiếp tục</div>
+        <div className={styles.fakeBtn}>{t('common.continue')}</div>
       </div>
     )
 
@@ -126,14 +130,14 @@ function PhoneScreen({ step }: { step: number }) {
         </div>
         <div className={styles.sliderBox}>
           <div className={styles.row}>
-            <b>Bán kính</b>
+            <b>{t('landing.how.phone.radius')}</b>
             <b className={styles.accent}>2 km</b>
           </div>
           <div className={styles.track}>
             <div className={styles.fill} />
             <div className={styles.knob} />
           </div>
-          <div className={styles.muted}>4 phòng trong vòng 2 km</div>
+          <div className={styles.muted}>{t('landing.how.phone.inRadius', { count: 4 })}</div>
         </div>
       </div>
     )
@@ -141,50 +145,57 @@ function PhoneScreen({ step }: { step: number }) {
   if (step === 2)
     return (
       <div key={step} className={styles.screen}>
-        <div className={styles.screenTitle}>So sánh 2 phòng</div>
-        <div className={styles.cmpPhotos}>
-          <Photo src="/images/rooms/room-1.jpg" alt="Phòng sáng" />
-          <Photo src="/images/rooms/room-3.jpg" alt="Phòng 2 giường" />
-        </div>
-        {[
-          ['Giá', '2,8tr', '1,9tr'],
-          ['Diện tích', '20 m²', '16 m²'],
-          ['Tới trường', '1,2 km', '1,6 km'],
-          ['Điện', '3.800đ', '3.500đ'],
-          ['Cọc', '1 tháng', '1 tháng'],
-        ].map(([label, a, b]) => (
-          <div key={label} className={styles.cmp}>
-            <span>{label}</span>
-            <b>{a}</b>
-            <b>{b}</b>
+        <div className={styles.screenTitle}>{t('landing.how.phone.saved')}</div>
+        {(
+          [
+            ['room-1', 2_800_000, '1,2 km'],
+            ['room-3', 1_900_000, '1,6 km'],
+            ['room-4', 3_200_000, '0,8 km'],
+          ] as const
+        ).map(([photo, rent, km]) => (
+          <div key={photo} className={styles.savedRow}>
+            <span className={styles.savedPhoto}>
+              <Photo src={`/images/rooms/${photo}.jpg`} alt="" />
+            </span>
+            <span className={styles.savedText}>
+              <b>
+                {formatMillions(rent)}
+                <span className={styles.per}>{t('common.perMonth')}</span>
+              </b>
+              <span className={styles.muted}>{t('card.fromCampus', { km })}</span>
+            </span>
+            <span className={styles.savedHeart}>
+              <Icon name="heart" size={14} fill="currentColor" />
+            </span>
           </div>
         ))}
-        <div className={styles.fakeBtn}>Chọn phòng bên trái</div>
+        <div className={styles.fakeBtn}>{t('landing.how.phone.book')}</div>
       </div>
     )
 
   return (
     <div key={step} className={`${styles.screen} ${styles.flush}`}>
       <div className={styles.detailPhoto}>
-        <Photo src="/images/rooms/room-2.jpg" alt="Studio có bếp riêng" />
+        <Photo src="/images/rooms/room-2.jpg" alt={t('landing.how.phone.studio')} />
         <Badge tone="white" className={styles.detailBadge}>
-          Đã duyệt
+          {t('room.approved')}
         </Badge>
       </div>
       <div className={styles.detailBody}>
-        <div className={styles.screenTitle}>Studio có bếp riêng</div>
-        <div className={styles.muted}>25 m² · cách ĐH FPT 800 m</div>
+        <div className={styles.screenTitle}>{t('landing.how.phone.studio')}</div>
+        <div className={styles.muted}>25 m² · {t('card.fromCampus', { km: '800 m' })}</div>
         <div className={styles.screenTitle}>
-          3,5 triệu<span className={styles.per}>/tháng</span>
+          {formatMillions(3_500_000)}
+          <span className={styles.per}>{t('common.perMonth')}</span>
         </div>
         <div className={styles.host}>
           <span className={styles.hostAv}>CT</span>
-          <span>Chủ trọ · 4,6★ · 3 tin đang đăng</span>
+          <span>{t('landing.how.phone.host')}</span>
         </div>
-        <div className={styles.phoneHint}>Đăng nhập để hiện số điện thoại</div>
+        <div className={styles.phoneHint}>{t('landing.how.phone.loginForPhone')}</div>
         <div className={styles.twoBtns}>
-          <div className={styles.fakeBtnLight}>Chat</div>
-          <div className={styles.fakeBtn}>Đặt lịch xem</div>
+          <div className={styles.fakeBtnLight}>{t('room.contact.chatShort')}</div>
+          <div className={styles.fakeBtn}>{t('room.contact.bookShort')}</div>
         </div>
       </div>
     </div>

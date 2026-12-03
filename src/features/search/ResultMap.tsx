@@ -1,5 +1,6 @@
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link } from '@/components/nav/AppLink'
+import { useTranslation } from 'react-i18next'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import Supercluster from 'supercluster'
@@ -64,6 +65,7 @@ const toLatLngBounds = (b: Bounds) => L.latLngBounds([b.south, b.west], [b.north
 
 export function ResultMap(props: ResultMapProps) {
   const { campus, distance, pins, loading, rooms, travelMode, areaBounds, hoveredPropertyId, selectedPropertyId, legend } = props
+  const { t, i18n } = useTranslation()
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
   const overlayRef = useRef<L.LayerGroup | null>(null)
@@ -200,7 +202,7 @@ export function ResultMap(props: ResultMapProps) {
         const marker = L.marker([lat, lng], {
           icon: L.divIcon({
             className: styles.markerIcon,
-            html: `<button type="button" class="${styles.cluster}" aria-label="Cụm ${count} dãy trọ, bấm để phóng to">${count}</button>`,
+            html: `<button type="button" class="${styles.cluster}" aria-label="${escapeHtml(t('search.map.cluster', { count }))}">${count}</button>`,
             iconSize: [0, 0],
           }),
           keyboard: false,
@@ -212,7 +214,7 @@ export function ResultMap(props: ResultMapProps) {
         marker.addTo(layer)
       } else {
         const { pin } = props as PinProps
-        const label = `${pin.propertyName}: ${pin.roomCount} phòng, giá từ ${formatMillions(pin.minRent)}`
+        const label = t('search.map.pin', { name: pin.propertyName, count: pin.roomCount, price: formatMillions(pin.minRent) })
         const marker = L.marker([lat, lng], {
           icon: L.divIcon({
             className: styles.markerIcon,
@@ -231,7 +233,8 @@ export function ResultMap(props: ResultMapProps) {
       }
     }
     highlight()
-  }, [index, viewVersion])
+    // Ghim là HTML dựng sẵn: đổi ngôn ngữ thì vẽ lại để nhãn và giá theo ngôn ngữ mới
+  }, [index, viewVersion, i18n.language]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => highlight(), [hoveredPropertyId, selectedPropertyId])
 
@@ -257,50 +260,50 @@ export function ResultMap(props: ResultMapProps) {
 
   return (
     <div className={styles.frame}>
-      <div ref={containerRef} className={styles.map} role="region" aria-label="Bản đồ các dãy trọ" />
+      <div ref={containerRef} className={styles.map} role="region" aria-label={t('search.map.region')} />
 
       {moved && (
         <button type="button" className={styles.areaBtn} onClick={searchHere}>
-          <Icon name="refresh" size={16} strokeWidth={2.2} /> Tìm trong khu vực này
+          <Icon name="refresh" size={16} strokeWidth={2.2} /> {t('search.map.searchArea')}
         </button>
       )}
-      {loading && <span className={styles.loading}>Đang tải ghim…</span>}
+      {loading && <span className={styles.loading}>{t('search.map.loading')}</span>}
 
       <div className={styles.zoom}>
-        <button type="button" aria-label="Phóng to" onClick={() => zoom(1)}>
+        <button type="button" aria-label={t('search.map.zoomIn')} onClick={() => zoom(1)}>
           <Icon name="plus" size={18} />
         </button>
-        <button type="button" aria-label="Thu nhỏ" onClick={() => zoom(-1)}>
+        <button type="button" aria-label={t('search.map.zoomOut')} onClick={() => zoom(-1)}>
           <Icon name="minus" size={18} />
         </button>
       </div>
-      <button type="button" className={styles.locate} aria-label={campus ? 'Về vị trí trường' : 'Về vùng kết quả'} onClick={recenter}>
+      <button type="button" className={styles.locate} aria-label={campus ? t('search.map.locateCampus') : t('search.map.locateResults')} onClick={recenter}>
         <Icon name="locate" size={18} />
       </button>
 
       {selectedPin ? (
-        <div className={`glass ${styles.dock}`} role="region" aria-label="Dãy trọ đang chọn trên bản đồ">
+        <div className={`glass ${styles.dock}`} role="region" aria-label={t('search.map.dock')}>
           {room ? (
             <>
               <div className={styles.dockPhoto}>{room.coverImageUrl && <Photo src={room.coverImageUrl} alt={room.title} />}</div>
               <div className={styles.dockBody}>
                 <span className={styles.dockPrice}>
                   {formatMillions(room.monthlyRent)}
-                  <span>/tháng</span>
+                  <span>{t('common.perMonth')}</span>
                 </span>
                 <span className={styles.dockTitle}>{room.title}</span>
                 {dockTravel && (
                   <span className={styles.dockTravel}>
-                    {dockTravel.text} {dockTravel.estimated && <span>(ước tính)</span>}
+                    {dockTravel.text} {dockTravel.estimated && <span>{t('common.estimated')}</span>}
                   </span>
                 )}
                 <span className={styles.dockLinks}>
                   <Link to={paths.room(room.id)} className={styles.dockLink}>
-                    Xem chi tiết <Icon name="arrow" size={15} strokeWidth={2.2} />
+                    {t('common.viewDetails')} <Icon name="arrow" size={15} strokeWidth={2.2} />
                   </Link>
                   {selectedPin.roomCount > 1 && (
                     <span className={styles.dockMore}>
-                      Dãy này có {selectedPin.roomCount} phòng khớp bộ lọc, rẻ nhất {formatMillions(selectedPin.minRent)}
+                      {t('search.map.dockMore', { count: selectedPin.roomCount, price: formatMillions(selectedPin.minRent) })}
                     </span>
                   )}
                 </span>
@@ -310,7 +313,7 @@ export function ResultMap(props: ResultMapProps) {
             <div className={styles.dockBody}>
               <span className={styles.dockTitle}>{selectedPin.propertyName}</span>
               <span className={styles.dockMore}>
-                {selectedPin.roomCount} phòng khớp bộ lọc, giá từ {formatMillions(selectedPin.minRent)}
+                {t('search.map.dockSummary', { count: selectedPin.roomCount, price: formatMillions(selectedPin.minRent) })}
               </span>
               <button
                 type="button"
@@ -326,11 +329,11 @@ export function ResultMap(props: ResultMapProps) {
                   })
                 }}
               >
-                Xem các phòng ở dãy này <Icon name="arrow" size={15} strokeWidth={2.2} />
+                {t('search.map.dockRooms')} <Icon name="arrow" size={15} strokeWidth={2.2} />
               </button>
             </div>
           )}
-          <button type="button" className={styles.dockClose} aria-label="Bỏ chọn dãy trọ" onClick={() => props.onSelect(null)}>
+          <button type="button" className={styles.dockClose} aria-label={t('search.map.dockClose')} onClick={() => props.onSelect(null)}>
             <Icon name="x" size={14} strokeWidth={2.4} />
           </button>
         </div>

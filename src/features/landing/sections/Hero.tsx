@@ -1,14 +1,19 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useAppNavigate } from '@/components/nav/useAppNavigate'
+import { useTranslation } from 'react-i18next'
 import { paths } from '@/routes'
 import type { Campus, RoomType } from '@/types/room'
-import { getCampuses } from '@/api/catalog'
+import { getCampuses, getFeaturedCampuses } from '@/api/catalog'
+import { countRooms } from '@/api/rooms'
+import { currentLocale } from '@/i18n'
 import { useAsync } from '@/hooks/useAsync'
-import { campusLabel, ROOM_TYPE_LABEL, ROOM_TYPES, schoolShort } from '@/lib/labels'
+import { campusLabel, roomTypeLabel, ROOM_TYPES, schoolShort } from '@/lib/labels'
 import { SEARCH_RADIUS_KM } from '@/lib/rules'
+import { capitalize, travelModeLabel } from '@/lib/labels'
 import { PRICE_PRESETS } from '@/features/search/searchState'
 import { Button } from '@/components/ui/Button'
 import { Photo } from '@/components/ui/Photo'
+import { StableText } from '@/components/ui/StableText'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import styles from './Hero.module.css'
 
@@ -25,9 +30,10 @@ function findCampus(list: Campus[], text: string): Campus | undefined {
 }
 
 export function Hero() {
+  const { t } = useTranslation()
   // Người dùng bật "giảm chuyển động" trong hệ điều hành thì bỏ qua hiệu ứng, mở sẵn.
   const [open, setOpen] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-  const navigate = useNavigate()
+  const navigate = useAppNavigate()
 
   // Mở cửa khi: người dùng bấm nút, cuộn trang, hoặc sau 3,5 giây.
   useEffect(() => {
@@ -48,6 +54,15 @@ export function Hero() {
   const [price, setPrice] = useState('duoi-3')
   const campuses = useAsync(() => getCampuses(), [])
 
+  // Số thật lấy từ backend (không ghi cứng): tổng số phòng đang cho thuê, và số phòng trong 2 km quanh trường đầu danh sách
+  const total = useAsync(() => countRooms(), [])
+  const near = useAsync(async () => {
+    const first = (await getFeaturedCampuses())[0]
+    return first ? { campus: schoolShort(first), count: await countRooms({ campusId: first.id, radiusKm: 2 }) } : null
+  }, [])
+  const schools = campuses.data ? new Set(campuses.data.map((c) => c.schoolName)).size : 0
+  const n = (value: number) => value.toLocaleString(currentLocale())
+
   // Gõ đúng tên một trường trong danh sách gợi ý thì lọc theo trường đó; gõ chữ khác thì tìm theo từ khóa
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -66,42 +81,42 @@ export function Hero() {
   return (
     <section className={`${styles.hero} ${open ? styles.open : ''}`}>
       <div className={styles.photo}>
-        <Photo src="/images/rooms/room-5.jpg" alt="Ảnh minh họa phòng ở ghép giường tầng" eager />
+        <Photo src="/images/rooms/room-5.jpg" alt={t('landing.hero.photoAlt')} eager />
       </div>
       <div className={styles.shade} aria-hidden="true" />
-      <span className={styles.caption}>Ảnh minh họa</span>
+      <span className={styles.caption}>{t('landing.hero.caption')}</span>
 
       <div className={styles.inside} inert={!open}>
         <div className={styles.insideInner}>
           <div className={`glass ${styles.pill}`}>
             <span className={styles.live} aria-hidden="true" />
-            38 phòng mới quanh ĐH FPT tuần này
+            {near.data ? t('landing.hero.near', { count: near.data.count, n: n(near.data.count), campus: near.data.campus }) : t('landing.hero.nearLoading')}
           </div>
-          <h2 className={styles.title}>Tìm trọ gần trường mà không bị hớ</h2>
-          <p className={styles.lead}>Phòng nào cũng ghi rõ cách cổng trường bao xa và tiền điện nước ước tính mỗi tháng.</p>
+          <h2 className={styles.title}>{t('landing.hero.title')}</h2>
+          <p className={styles.lead}>{t('landing.hero.lead')}</p>
 
-          <form className={`glass ${styles.search}`} aria-label="Tìm phòng" onSubmit={submit}>
-            <div role="tablist" aria-label="Loại hình" className={styles.tabs}>
-              {ROOM_TYPES.map((t) => (
+          <form className={`glass ${styles.search}`} aria-label={t('landing.hero.searchLabel')} onSubmit={submit}>
+            <div role="tablist" aria-label={t('search.more.roomType')} className={styles.tabs}>
+              {ROOM_TYPES.map((rt) => (
                 <button
-                  key={t}
+                  key={rt}
                   type="button"
                   role="tab"
-                  aria-selected={type === t}
-                  className={type === t ? `${styles.tab} ${styles.tabOn}` : styles.tab}
-                  onClick={() => setType(t)}
+                  aria-selected={type === rt}
+                  className={type === rt ? `${styles.tab} ${styles.tabOn}` : styles.tab}
+                  onClick={() => setType(rt)}
                 >
-                  {ROOM_TYPE_LABEL[t]}
+                  {roomTypeLabel(rt)}
                 </button>
               ))}
             </div>
             <div className={styles.fields}>
               <label className={`${styles.field} ${styles.fieldWide}`}>
-                <span className={styles.label}>Trường hoặc khu vực</span>
+                <span className={styles.label}>{t('landing.hero.campus')}</span>
                 <input
                   type="text"
                   list="hero-campuses"
-                  placeholder="Ví dụ: ĐH FPT"
+                  placeholder={t('landing.hero.campusPlaceholder')}
                   value={campus}
                   onChange={(e) => setCampus(e.target.value)}
                 />
@@ -110,35 +125,43 @@ export function Hero() {
                 </datalist>
               </label>
               <label className={`${styles.field} ${styles.fieldNarrow}`}>
-                <span className={styles.label}>Cách trường</span>
+                <span className={styles.label}>{t('landing.hero.distance')}</span>
                 <select value={within} onChange={(e) => setWithin(e.target.value)}>
-                  <optgroup label="Bán kính">
+                  <optgroup label={t('search.filters.radiusGroup')}>
                     {SEARCH_RADIUS_KM.map((km) => (
                       <option key={km} value={`km-${km}`}>
-                        Trong {km} km
+                        {t('search.scope.radius', { km })}
                       </option>
                     ))}
                   </optgroup>
-                  <optgroup label="Thời gian đi (ước tính)">
-                    <option value="xe-may-10">Xe máy tối đa 10 phút</option>
-                    <option value="xe-may-15">Xe máy tối đa 15 phút</option>
-                    <option value="xe-dap-15">Xe đạp tối đa 15 phút</option>
-                    <option value="di-bo-15">Đi bộ tối đa 15 phút</option>
+                  <optgroup label={t('search.filters.timeGroup')}>
+                    {(
+                      [
+                        ['xe-may-10', 'motorbike', 10],
+                        ['xe-may-15', 'motorbike', 15],
+                        ['xe-dap-15', 'bike', 15],
+                        ['di-bo-15', 'walk', 15],
+                      ] as const
+                    ).map(([value, mode, minutes]) => (
+                      <option key={value} value={value}>
+                        {t('landing.hero.maxMinutes', { mode: capitalize(travelModeLabel(mode)), count: minutes })}
+                      </option>
+                    ))}
                   </optgroup>
                 </select>
               </label>
               <label className={`${styles.field} ${styles.fieldNarrow}`}>
-                <span className={styles.label}>Mức giá</span>
+                <span className={styles.label}>{t('search.filters.price')}</span>
                 <select value={price} onChange={(e) => setPrice(e.target.value)}>
                   {PRICE_PRESETS.map((p) => (
                     <option key={p.value} value={p.value}>
-                      {p.label}
+                      {t(`search.options.price.${p.value}`)}
                     </option>
                   ))}
                 </select>
               </label>
               <Button type="submit" size="lg" iconLeft="search" className={styles.submit}>
-                Tìm phòng
+                <StableText text={(tt) => tt('search.query.submit')} />
               </Button>
             </div>
           </form>
@@ -160,11 +183,15 @@ export function Hero() {
 
       <div className={styles.intro} inert={open}>
         <h1 className={styles.introTitle}>
-          Bước vào <span className="grad-text">phòng mới</span>
+          {t('landing.hero.intro1')} <span className="grad-text">{t('landing.hero.intro2')}</span>
         </h1>
-        <p className={styles.introLead}>1.240 phòng quanh 6 trường đại học ở TP.HCM, cập nhật hằng ngày.</p>
+        <p className={styles.introLead}>
+          {total.data !== undefined && schools > 0
+            ? t('landing.hero.introLead', { count: total.data, rooms: n(total.data), schools })
+            : t('landing.hero.introLeadLoading')}
+        </p>
         <Button size="lg" iconRight="arrow" onClick={() => setOpen(true)}>
-          Bước vào
+          {t('landing.hero.enter')}
         </Button>
       </div>
     </section>

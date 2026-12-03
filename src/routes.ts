@@ -4,7 +4,11 @@ export const paths = {
   search: '/tim-phong',
   room: (id: number | string) => `/phong/${id}`,
   login: '/dang-nhap',
+  register: '/dang-ky',
+  forgotPassword: '/quen-mat-khau',
+  changePassword: '/tai-khoan/doi-mat-khau',
   saved: '/da-luu',
+  viewed: '/da-xem',
   appointments: '/lich-hen',
   messages: '/tin-nhan',
   host: {

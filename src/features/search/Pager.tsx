@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { PAGE_SIZE } from '@/lib/rules'
 import { Icon } from '@/components/ui/Icon'
 import styles from './Pager.module.css'
@@ -21,17 +22,18 @@ function pageSlots(page: number, pages: number): (number | null)[] {
 
 // Thanh phân trang dính ở đáy danh sách (thiết kế: "Trang 1 / 5 · 20 phòng mỗi trang").
 export function Pager({ page, totalCount, onPage }: PagerProps) {
+  const { t } = useTranslation()
   const pages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE))
   const current = Math.min(page, pages)
 
   return (
-    <nav aria-label="Phân trang" className={styles.pager}>
+    <nav aria-label={t('search.pager.label')} className={styles.pager}>
       <span className={styles.text}>
-        {pages > 1 ? `Trang ${current} / ${pages} · ${PAGE_SIZE} phòng mỗi trang` : `Đã hiện tất cả ${totalCount} phòng khớp bộ lọc`}
+        {pages > 1 ? t('search.pager.status', { current, pages, size: PAGE_SIZE }) : t('search.pager.all', { count: totalCount })}
       </span>
       {pages > 1 && (
         <div className={styles.buttons}>
-          <button type="button" className={styles.pg} aria-label="Trang trước" disabled={current <= 1} onClick={() => onPage(current - 1)}>
+          <button type="button" className={styles.pg} aria-label={t('search.pager.prev')} disabled={current <= 1} onClick={() => onPage(current - 1)}>
             <Icon name="chevL" size={16} strokeWidth={2.4} />
           </button>
           {pageSlots(current, pages).map((n, i) =>
@@ -45,14 +47,14 @@ export function Pager({ page, totalCount, onPage }: PagerProps) {
                 type="button"
                 className={n === current ? `${styles.pg} ${styles.on}` : styles.pg}
                 aria-current={n === current ? 'page' : undefined}
-                aria-label={`Trang ${n}`}
+                aria-label={t('search.pager.page', { n })}
                 onClick={() => n !== current && onPage(n)}
               >
                 {n}
               </button>
             ),
           )}
-          <button type="button" className={styles.pg} aria-label="Trang sau" disabled={current >= pages} onClick={() => onPage(current + 1)}>
+          <button type="button" className={styles.pg} aria-label={t('search.pager.next')} disabled={current >= pages} onClick={() => onPage(current + 1)}>
             <Icon name="chevR" size={16} strokeWidth={2.4} />
           </button>
         </div>

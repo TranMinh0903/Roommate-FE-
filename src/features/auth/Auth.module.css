@@ -1,0 +1,643 @@
+/* Màn đăng nhập, đăng ký, quên mật khẩu, đổi mật khẩu (thiết kế DangNhap) */
+
+.auth {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+}
+
+/* ---- Khung cửa sổ ảnh bên trái ---- */
+.art {
+  position: sticky;
+  top: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: calc(100vh - 32px);
+  height: calc(100dvh - 32px);
+  margin: 16px 0 16px 16px;
+  padding: 24px;
+  overflow: hidden;
+  border-radius: 32px;
+  background: #d9def6;
+  box-shadow: 0 30px 60px rgba(30, 40, 90, 0.18);
+}
+
+.artPhoto {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transform: scale(1.06);
+  transition:
+    opacity 0.7s ease,
+    transform 1.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.artPhotoOn {
+  opacity: 1;
+  transform: none;
+}
+
+/* Lần đầu mở trang: ảnh lùi nhẹ về đúng khung, như vừa bước tới cửa sổ (chuyển giữa các trang tài khoản thì không) */
+.intro .artPhotoOn {
+  animation: art-settle 1.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes art-settle {
+  from {
+    transform: scale(1.08);
+  }
+}
+
+.artShade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(14, 18, 34, 0.3) 0%, rgba(14, 18, 34, 0) 28%, rgba(14, 18, 34, 0) 50%, rgba(14, 18, 34, 0.5) 100%);
+}
+
+.artLogo {
+  position: relative;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px 8px 8px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.82);
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.logoSq {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--white);
+}
+
+.artCard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 470px;
+  padding: 26px 28px;
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.66);
+}
+
+/* Lời trên ảnh hiện lên lúc mở trang lần đầu và khi đổi vai trò */
+.artCardIn {
+  animation: art-card-in 0.6s 0.15s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes art-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+.artTitle {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+}
+
+.artList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+
+.artList li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tick {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+/* ---- Cột form ---- */
+.main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 28px 40px 24px;
+  overflow: clip;
+}
+
+/* Ánh sáng từ cửa sổ hắt sang: một vệt sáng tím nhạt phía trên, một vệt ấm phía dưới */
+.main::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(460px 340px at 30% 16%, rgba(123, 63, 203, 0.16), transparent 70%),
+    radial-gradient(420px 320px at 88% 34%, rgba(62, 71, 196, 0.12), transparent 70%),
+    radial-gradient(380px 280px at 50% 96%, rgba(242, 160, 110, 0.16), transparent 70%);
+}
+
+.top {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 8px 14px 8px 10px;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back:hover {
+  background: var(--white);
+}
+
+.card {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 500px;
+  margin: auto 0;
+  padding: 36px 36px 32px;
+  border-radius: 32px;
+  background: rgba(255, 255, 255, 0.74);
+  box-shadow:
+    inset 0 1px 0 #fff,
+    0 30px 70px rgba(30, 40, 90, 0.14);
+}
+
+/* Dải ảnh nhỏ thay khung ảnh trên màn hẹp */
+.strip {
+  display: none;
+}
+
+.foot {
+  position: relative;
+  z-index: 1;
+  margin: 18px 0 0;
+  font-size: 12px;
+  color: var(--muted-2);
+}
+
+.foot a {
+  color: var(--muted-2);
+}
+
+/* ---- Nội dung thẻ form ---- */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.center {
+  align-items: center;
+  text-align: center;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.h1 {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.sub {
+  margin: 0;
+  font-size: 15px;
+  line-height: 22px;
+  color: var(--muted);
+}
+
+.sub b {
+  color: var(--ink);
+}
+
+.row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -6px;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: 600 14px/20px var(--font-sans);
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.link:hover {
+  color: var(--ink);
+}
+
+.link:disabled {
+  color: var(--muted-2);
+  text-decoration: none;
+  cursor: default;
+}
+
+.big {
+  width: 100%;
+  min-height: 52px;
+  font-size: 16px;
+}
+
+.alt {
+  margin: 0;
+  font-size: 14px;
+  text-align: center;
+  color: var(--muted);
+}
+
+.alt a {
+  font-weight: 600;
+}
+
+.note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: left;
+}
+
+.note svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.ok {
+  background: var(--success-bg);
+  color: var(--success-ink);
+}
+
+.bad {
+  background: #fce4e7;
+  color: #8f1d2c;
+}
+
+.info {
+  background: var(--primary-soft);
+  color: var(--primary-ink);
+}
+
+/* Thanh bước đăng ký: vạch đầy dần khi sang bước sau */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 22px;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-2);
+  transition: color 0.3s;
+}
+
+.step::before {
+  content: '';
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background:
+    linear-gradient(90deg, var(--primary), var(--violet)) 0 0 / var(--fill, 0%) 100% no-repeat,
+    rgba(14, 18, 34, 0.1);
+  transition: background-size 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.stepOn,
+.stepDone {
+  color: var(--ink);
+}
+
+.stepOn::before,
+.stepDone::before {
+  --fill: 100%;
+  background-size: 100% 100%, auto;
+}
+
+/* Chọn vai trò */
+.roles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.role {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 8px 16px;
+  border: 1.5px solid rgba(14, 18, 34, 0.1);
+  border-radius: 24px;
+  background: var(--white);
+  font-family: var(--font-sans);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.25s;
+}
+
+.role:hover {
+  border-color: rgba(62, 71, 196, 0.45);
+}
+
+.role:focus-visible {
+  outline: 3px solid rgba(62, 71, 196, 0.4);
+  outline-offset: 2px;
+}
+
+.roleOn {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(62, 71, 196, 0.14);
+}
+
+.rolePhoto {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  margin-bottom: 6px;
+  overflow: hidden;
+  border-radius: 18px;
+  background: #e3e6f5;
+}
+
+.rolePhoto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: saturate(0.85);
+  transition:
+    transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1),
+    filter 0.3s;
+}
+
+.roleOn .rolePhoto img {
+  filter: none;
+  transform: scale(1.05);
+}
+
+/* Dấu chọn ở góc ảnh, bật ra khi chọn */
+.roleCheck {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--gradient-brand-diag);
+  color: var(--white);
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    opacity 0.2s,
+    transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+.roleOn .roleCheck {
+  opacity: 1;
+  transform: none;
+}
+
+.roleTitle,
+.roleText {
+  padding: 0 8px;
+}
+
+.roleTitle {
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.roleText {
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--muted);
+}
+
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.chosen {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.chosen b {
+  color: var(--ink);
+}
+
+.agree {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.agree input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 1px 0 0;
+  accent-color: var(--primary);
+}
+
+.fieldError {
+  margin: -8px 0 0;
+  font-size: 13px;
+  color: var(--danger);
+}
+
+.resend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* Dấu tích tự vẽ khi kích hoạt xong */
+.mark {
+  width: 84px;
+  height: 84px;
+}
+
+.markRing {
+  fill: var(--success-bg);
+  stroke: var(--success);
+  stroke-width: 2.5;
+  stroke-dasharray: 208;
+  stroke-dashoffset: 208;
+  transform: rotate(-90deg);
+  transform-origin: center;
+  animation: draw 0.7s 0.1s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+.markTick {
+  fill: none;
+  stroke: var(--success);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 44;
+  stroke-dashoffset: 44;
+  animation: draw 0.4s 0.65s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+@keyframes draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Dải ảnh nhỏ trên đầu thẻ ở màn hẹp, đổi theo vai trò như khung ảnh lớn */
+.strip img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.small {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted-2);
+}
+
+@media (max-width: 900px) {
+  .auth {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .art {
+    display: none;
+  }
+  .main {
+    padding: 20px 16px;
+  }
+  .card {
+    margin: 24px 0;
+    padding: 8px 20px 26px;
+  }
+  .strip {
+    display: block;
+    height: 120px;
+    margin: 0 -12px 22px;
+    overflow: hidden;
+    border-radius: 24px;
+  }
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .rolePhoto {
+    aspect-ratio: 4 / 3;
+  }
+  .roleText {
+    display: none;
+  }
+}
+
+@media (max-width: 380px) {
+  .roles {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .roleText {
+    display: block;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro .artPhotoOn,
+  .artCardIn {
+    animation: none;
+  }
+  .artPhoto,
+  .rolePhoto img,
+  .roleCheck,
+  .step::before {
+    transition: none;
+  }
+  .markRing,
+  .markTick {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}

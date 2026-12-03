@@ -16,56 +16,55 @@ export type Distance = { kind: 'radius'; km: RadiusKm } | { kind: 'time'; minute
 
 export type Bounds = { north: number; south: number; east: number; west: number }
 
+// Chữ hiển thị của các lựa chọn nằm ở src/i18n/locales, mục search.options (theo `value` hoặc `key`)
+
 export const PRICE_PRESETS = [
-  { value: 'duoi-2', label: 'Dưới 2 triệu', max: 2_000_000 },
-  { value: 'duoi-3', label: 'Dưới 3 triệu', max: 3_000_000 },
-  { value: '3-5', label: '3 – 5 triệu', min: 3_000_000, max: 5_000_000 },
-  { value: 'tren-5', label: 'Trên 5 triệu', min: 5_000_000 },
+  { value: 'duoi-2', max: 2_000_000 },
+  { value: 'duoi-3', max: 3_000_000 },
+  { value: '3-5', min: 3_000_000, max: 5_000_000 },
+  { value: 'tren-5', min: 5_000_000 },
 ] as const
 export type PriceValue = (typeof PRICE_PRESETS)[number]['value']
 
 export const AREA_PRESETS = [
-  { value: 'duoi-15', label: 'Dưới 15 m²', max: 15 },
-  { value: '15-25', label: '15 – 25 m²', min: 15, max: 25 },
-  { value: '25-35', label: '25 – 35 m²', min: 25, max: 35 },
-  { value: 'tren-35', label: 'Trên 35 m²', min: 35 },
+  { value: 'duoi-15', max: 15 },
+  { value: '15-25', min: 15, max: 25 },
+  { value: '25-35', min: 25, max: 35 },
+  { value: 'tren-35', min: 35 },
 ] as const
 export type AreaValue = (typeof AREA_PRESETS)[number]['value']
 
-export const OCCUPANT_OPTIONS = [
-  { value: 1, label: '1 người' },
-  { value: 2, label: '2 người' },
-  { value: 3, label: '3 người' },
-  { value: 4, label: 'Từ 4 người' },
-] as const
+/** 4 nghĩa là "từ 4 người" */
+export const OCCUPANT_OPTIONS = [1, 2, 3, 4] as const
 
 export const GENDER_OPTIONS = [
-  { value: 'Male', slug: 'nam', label: 'Nam' },
-  { value: 'Female', slug: 'nu', label: 'Nữ' },
+  { value: 'Male', slug: 'nam' },
+  { value: 'Female', slug: 'nu' },
 ] as const
 
 export const RULE_OPTIONS = [
-  { key: 'noCurfew', slug: 'gio-tu-do', label: 'Giờ giấc tự do' },
-  { key: 'notSharedWithLandlord', slug: 'khong-chung-chu', label: 'Không chung chủ' },
-  { key: 'allowPets', slug: 'thu-cung', label: 'Cho nuôi thú cưng' },
+  { key: 'noCurfew', slug: 'gio-tu-do' },
+  { key: 'notSharedWithLandlord', slug: 'khong-chung-chu' },
+  { key: 'allowPets', slug: 'thu-cung' },
 ] as const
 export type RuleKey = (typeof RULE_OPTIONS)[number]['key']
 
 export const SORT_OPTIONS = [
-  { value: 'newest', slug: 'moi', label: 'Mới cập nhật' },
-  { value: 'price_asc', slug: 'gia-tang', label: 'Giá tăng dần' },
-  { value: 'price_desc', slug: 'gia-giam', label: 'Giá giảm dần' },
-  { value: 'nearest', slug: 'gan', label: 'Gần trường nhất' },
-  { value: 'rating', slug: 'danh-gia', label: 'Đánh giá cao nhất' },
-] as const satisfies readonly { value: RoomSort; slug: string; label: string }[]
+  { value: 'newest', slug: 'moi' },
+  { value: 'price_asc', slug: 'gia-tang' },
+  { value: 'price_desc', slug: 'gia-giam' },
+  { value: 'nearest', slug: 'gan' },
+  { value: 'rating', slug: 'danh-gia' },
+] as const satisfies readonly { value: RoomSort; slug: string }[]
 
 /** Các khu ở trang chủ (mục "Bạn học ở khu nào?"). Backend không có khái niệm "khu" nên FE đổi thành khung bản đồ */
 export const ZONES = [
-  { slug: 'lang-dai-hoc', label: 'Làng Đại học', bounds: { north: 10.895, south: 10.855, east: 106.815, west: 106.78 } },
-  { slug: 'khu-cong-nghe-cao', label: 'Quanh Khu Công nghệ cao', bounds: { north: 10.865, south: 10.82, east: 106.835, west: 106.78 } },
-  { slug: 'ly-thuong-kiet', label: 'Quanh Lý Thường Kiệt', bounds: { north: 10.788, south: 10.758, east: 106.672, west: 106.645 } },
-  { slug: 'trung-tam', label: 'Khu trung tâm', bounds: { north: 10.792, south: 10.765, east: 106.71, west: 106.683 } },
+  { slug: 'lang-dai-hoc', bounds: { north: 10.895, south: 10.855, east: 106.815, west: 106.78 } },
+  { slug: 'khu-cong-nghe-cao', bounds: { north: 10.865, south: 10.82, east: 106.835, west: 106.78 } },
+  { slug: 'ly-thuong-kiet', bounds: { north: 10.788, south: 10.758, east: 106.672, west: 106.645 } },
+  { slug: 'trung-tam', bounds: { north: 10.792, south: 10.765, east: 106.71, west: 106.683 } },
 ] as const
+export type ZoneSlug = (typeof ZONES)[number]['slug']
 
 export interface SearchState {
   /** Từ khóa: tên đường, phường, tên dãy trọ... */
@@ -84,7 +83,7 @@ export interface SearchState {
   notSharedWithLandlord: boolean
   allowPets: boolean
   /** Khu chọn từ trang chủ (slug trong ZONES) */
-  zone: string | null
+  zone: ZoneSlug | null
   /** Khung bản đồ sau khi bấm "Tìm trong khu vực này" */
   bounds: Bounds | null
   sort: RoomSort
@@ -166,7 +165,7 @@ export function parseSearch(params: URLSearchParams): SearchState {
     price: PRICE_PRESETS.find((p) => p.value === price)?.value ?? null,
     area: AREA_PRESETS.find((a) => a.value === area)?.value ?? null,
     roomTypes: parseList(params.get('loai')).filter((t): t is RoomType => includes(ROOM_TYPES, t)),
-    occupants: OCCUPANT_OPTIONS.some((o) => o.value === occupants) ? occupants : null,
+    occupants: (OCCUPANT_OPTIONS as readonly number[]).includes(occupants) ? occupants : null,
     gender: gender?.value ?? null,
     amenityIds: parseList(params.get('tien-ich')).map(Number).filter((n) => Number.isInteger(n) && n > 0),
     noCurfew: params.get('gio-tu-do') === '1',

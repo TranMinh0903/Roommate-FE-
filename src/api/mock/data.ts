@@ -183,6 +183,8 @@ function buildRooms(): MockRoom[] {
       }
     }
   }
+  // Một tin đã bị chủ trọ ẩn: không hiện khi tìm, nhưng vẫn nằm trong tin đã lưu ("Không còn hiển thị", BR-37)
+  rooms[rooms.length - 1].status = 'Hidden'
   return rooms
 }
 

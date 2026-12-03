@@ -1,9 +1,12 @@
-import { Link } from 'react-router-dom'
+import { useRef, type ReactNode } from 'react'
+import { Link } from '@/components/nav/AppLink'
+import { useTranslation } from 'react-i18next'
 import { paths } from '@/routes'
 import type { RoomSummary, TravelMode } from '@/types/room'
-import { formatDayMonth, formatMillions, formatRating, timeAgo } from '@/lib/format'
-import { ROOM_TYPE_LABEL } from '@/lib/labels'
+import { formatArea, formatDayMonth, formatMillions, formatRating, timeAgo } from '@/lib/format'
+import { roomTypeLabel } from '@/lib/labels'
 import { travelText } from '@/lib/travel'
+import { claimRoomPhoto, photoTransitionName } from '@/lib/viewTransition'
 import { Badge } from '@/components/ui/Badge'
 import { Icon } from '@/components/ui/Icon'
 import { Photo } from '@/components/ui/Photo'
@@ -22,6 +25,10 @@ type RoomResultCardProps = {
   saved?: boolean
   onToggleSave?: (room: RoomSummary) => void
   onHover?: (room: RoomSummary | null) => void
+  /** Tin đã gỡ hoặc ngừng hiển thị (trang Đã lưu): không mở được, thẻ nhạt đi */
+  unavailable?: boolean
+  /** Dòng cuối thẻ (trang Đã lưu: "Lưu ngày 23/11"), thay cho dòng "Cập nhật ..." */
+  footer?: ReactNode
 }
 
 // Thẻ phòng ở trang Tìm kiếm (thiết kế TimKiem): giá và điểm đánh giá, loại phòng, địa chỉ, thời gian đi tới trường.
@@ -34,28 +41,37 @@ export function RoomResultCard({
   saved = false,
   onToggleSave,
   onHover,
+  unavailable = false,
+  footer,
 }: RoomResultCardProps) {
+  const { t } = useTranslation()
+  const media = useRef<HTMLDivElement>(null)
   const travel = travelText(room, travelMode, travelFirst)
-  const gender = room.genderRestriction === 'Male' ? ' · chỉ nam' : room.genderRestriction === 'Female' ? ' · chỉ nữ' : ''
-  const badge = outsideLabel ? (
+  const gender = room.genderRestriction === 'Any' ? '' : ` · ${t(`card.genderOnly.${room.genderRestriction}`)}`
+  const badge = unavailable ? (
+    <Badge tone="white" className={styles.outBadge}>
+      {t('card.unavailable')}
+    </Badge>
+  ) : outsideLabel ? (
     <Badge tone="white" className={styles.outBadge}>
       {outsideLabel}
     </Badge>
   ) : room.isFeatured ? (
-    <Badge tone="boost">Nổi bật</Badge>
+    <Badge tone="boost">{t('card.featured')}</Badge>
   ) : room.status === 'AvailableSoon' && room.availableFrom ? (
     <Badge tone="white" className={styles.soonBadge}>
-      Sắp trống từ {formatDayMonth(room.availableFrom)}
+      {t('card.availableFrom', { date: formatDayMonth(room.availableFrom) })}
     </Badge>
   ) : null
 
   return (
     <article
-      className={[styles.card, 'glass', outsideLabel && styles.outside, highlighted && styles.on].filter(Boolean).join(' ')}
+      className={[styles.card, 'glass', (outsideLabel || unavailable) && styles.outside, highlighted && styles.on].filter(Boolean).join(' ')}
+      data-vt-origin
       onMouseEnter={onHover && (() => onHover(room))}
       onMouseLeave={onHover && (() => onHover(null))}
     >
-      <div className={styles.media}>
+      <div ref={media} className={styles.media} data-vt-photo style={{ viewTransitionName: photoTransitionName(room.id) }}>
         {room.coverImageUrl && <Photo src={room.coverImageUrl} alt={room.title} />}
         {badge && <span className={styles.badge}>{badge}</span>}
         {onToggleSave && (
@@ -63,7 +79,7 @@ export function RoomResultCard({
             type="button"
             className={styles.save}
             aria-pressed={saved}
-            aria-label={saved ? `Bỏ lưu ${room.title}` : `Lưu ${room.title}`}
+            aria-label={t(saved ? 'card.unsave' : 'card.save', { title: room.title })}
             onClick={() => onToggleSave(room)}
           >
             <Icon name="heart" size={16} fill={saved ? 'currentColor' : 'none'} />
@@ -75,23 +91,28 @@ export function RoomResultCard({
         <div className={styles.priceRow}>
           <span className={styles.price}>
             {formatMillions(room.monthlyRent)}
-            <span>/tháng</span>
+            <span>{t('common.perMonth')}</span>
           </span>
           {room.ratingCount > 0 ? (
-            <span className={styles.rating} aria-label={`Điểm ${formatRating(room.ratingAverage)} trên 5, ${room.ratingCount} đánh giá`}>
+            <span className={styles.rating} aria-label={t('card.ratingLabel', { rating: formatRating(room.ratingAverage), count: room.ratingCount })}>
               <Icon name="starO" size={14} fill="currentColor" strokeWidth={1.5} className={styles.star} />
               {formatRating(room.ratingAverage)} ({room.ratingCount})
             </span>
           ) : (
-            <span className={styles.noRating}>Chưa có đánh giá</span>
+            <span className={styles.noRating}>{t('card.noRating')}</span>
           )}
         </div>
         {/* Cả thẻ bấm được nhờ ::after của link, nút lưu vẫn bấm riêng được */}
-        <Link to={paths.room(room.id)} className={styles.title}>
-          {room.title}
-        </Link>
+        {unavailable ? (
+          <span className={styles.title}>{room.title}</span>
+        ) : (
+          <Link to={paths.room(room.id)} state={{ preview: room }} className={styles.title} onClick={() => claimRoomPhoto(room.id, media.current)}>
+            {room.title}
+          </Link>
+        )}
         <span className={styles.meta}>
-          {ROOM_TYPE_LABEL[room.roomType]} · {room.areaM2} m² · tối đa {room.maxOccupants} người{gender}
+          {roomTypeLabel(room.roomType)} · {formatArea(room.areaM2)} m² · {t('card.maxOccupants', { count: room.maxOccupants })}
+          {gender}
         </span>
         <span className={styles.address} title={`${room.addressLine}, ${room.wardName}, ${room.provinceName}`}>
           <Icon name="pin" size={14} />
@@ -103,11 +124,11 @@ export function RoomResultCard({
           <span className={styles.travel}>
             <Icon name="clock" size={15} />
             <span>
-              {travel.text} {travel.estimated && <span className={styles.est}>(ước tính)</span>}
+              {travel.text} {travel.estimated && <span className={styles.est}>{t('common.estimated')}</span>}
             </span>
           </span>
         )}
-        <span className={styles.updated}>Cập nhật {timeAgo(room.updatedAt)}</span>
+        {footer ? <div className={styles.foot}>{footer}</div> : <span className={styles.updated}>{t('card.updated', { time: timeAgo(room.updatedAt) })}</span>}
       </div>
     </article>
   )

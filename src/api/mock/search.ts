@@ -18,7 +18,7 @@ function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number)
 }
 
 /** Thời gian đi giả: đường đi dài hơn đường chim bay khoảng 1,2 đến 1,45 lần tùy hướng */
-function travelTo(room: MockRoom, campusId: string): CampusTravel | null {
+export function travelTo(room: MockRoom, campusId: string): CampusTravel | null {
   const c = campuses.find((x) => x.id === campusId)
   if (!c) return null
   const meters = haversineMeters(room.latitude, room.longitude, c.latitude, c.longitude)
@@ -83,7 +83,7 @@ function filtered(q: RoomSearchQuery) {
   return result
 }
 
-function toCard({ propertyName: _n, amenityIds: _a, hasCurfew: _c, sharedWithLandlord: _s, allowPets: _p, ...card }: MockRoom, travel: CampusTravel | null): RoomSummary {
+export function toCard({ propertyName: _n, amenityIds: _a, hasCurfew: _c, sharedWithLandlord: _s, allowPets: _p, ...card }: MockRoom, travel: CampusTravel | null): RoomSummary {
   return { ...card, campus: travel }
 }
 

@@ -29,3 +29,10 @@
   line-height: 26px;
   color: var(--muted);
 }
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}

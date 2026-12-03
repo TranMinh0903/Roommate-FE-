@@ -1,19 +1,22 @@
+import { useTranslation } from 'react-i18next'
 import { paths } from '@/routes'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { Photo } from '@/components/ui/Photo'
+import { formatRentShort } from '@/lib/format'
 import { SectionHeader } from './SectionHeader'
 import styles from './Features.module.css'
 
 const MAP_PINS = [
-  { photo: '/images/rooms/room-1.jpg', price: '2,8tr', left: '34%', top: '30%', active: true },
-  { photo: '/images/rooms/room-2.jpg', price: '3,5tr', left: '70%', top: '26%' },
-  { photo: '/images/rooms/room-3.jpg', price: '1,9tr', left: '68%', top: '56%' },
-  { photo: '/images/rooms/room-4.jpg', price: '4,2tr', left: '30%', top: '58%' },
+  { photo: '/images/rooms/room-1.jpg', rent: 2_800_000, left: '34%', top: '30%', active: true },
+  { photo: '/images/rooms/room-2.jpg', rent: 3_500_000, left: '70%', top: '26%' },
+  { photo: '/images/rooms/room-3.jpg', rent: 1_900_000, left: '68%', top: '56%' },
+  { photo: '/images/rooms/room-4.jpg', rent: 4_200_000, left: '30%', top: '58%' },
 ]
 
 export function Features() {
+  const { t } = useTranslation()
   return (
     <section className={styles.section} aria-labelledby="features">
       <div className={`container ${styles.inner}`}>
@@ -21,10 +24,10 @@ export function Features() {
           id="features"
           title={
             <>
-              Đỡ phải chạy đi xem phòng <span className="grad-text">uổng công</span>
+              {t('landing.features.title1')} <span className="grad-text">{t('landing.features.title2')}</span>
             </>
           }
-          lead="Những điều sinh viên hay phải hỏi đi hỏi lại, giờ nằm sẵn trên từng tin đăng."
+          lead={t('landing.features.lead')}
         />
 
         <div className={styles.bento}>
@@ -35,48 +38,48 @@ export function Features() {
                 <span className={styles.pinImg}>
                   <Photo src={pin.photo} alt="" />
                 </span>
-                <span className={styles.pinPrice}>{pin.price}</span>
+                <span className={styles.pinPrice}>{formatRentShort(pin.rent)}</span>
               </div>
             ))}
             <div className={`glass-cap ${styles.cap} ${styles.capLarge}`}>
-              <div className="eyebrow">Bản đồ quanh trường</div>
-              <h3>Kéo bán kính 1–10 km, ảnh từng phòng hiện ngay trên bản đồ</h3>
+              <div className="eyebrow">{t('landing.features.map.eyebrow')}</div>
+              <h3>{t('landing.features.map.title')}</h3>
             </div>
           </article>
 
           <article className={`glass reveal ${styles.tile} ${styles.span2} ${styles.photoTile}`}>
-            <Photo src="/images/rooms/room-6.jpg" alt="Góc học tập bên cửa sổ" className={styles.bg} />
+            <Photo src="/images/rooms/room-6.jpg" alt={t('landing.features.approved.alt')} className={styles.bg} />
             <Badge tone="white" className={styles.corner}>
-              <Icon name="check" size={12} strokeWidth={3} /> Đã duyệt
+              <Icon name="check" size={12} strokeWidth={3} /> {t('room.approved')}
             </Badge>
             <div className={`glass-cap ${styles.cap} ${styles.capNarrow}`}>
-              <h3>Ảnh thật, tin được duyệt</h3>
-              <p>Admin xem từng tin trước khi hiển thị. Tin sai sự thật có thể bị báo cáo; nhiều người cùng báo cáo thì tin tạm ẩn chờ admin xem.</p>
+              <h3>{t('landing.features.approved.title')}</h3>
+              <p>{t('landing.features.approved.text')}</p>
             </div>
           </article>
 
           <article className={`glass reveal ${styles.tile} ${styles.photoTile}`}>
-            <Photo src="/images/areas/ly-thuong-kiet.jpg" alt="Đường vào khu trọ" className={styles.bg} />
+            <Photo src="/images/areas/ly-thuong-kiet.jpg" alt={t('landing.features.travel.alt')} className={styles.bg} />
             <div className={`glass-cap ${styles.cap} ${styles.capSmall}`}>
-              <div className={`grad-text ${styles.big}`}>6 phút</div>
-              <p>đi xe máy tới ĐH FPT (ước tính)</p>
+              <div className={`grad-text ${styles.big}`}>{t('room.travel.minutes', { count: 6 })}</div>
+              <p>{t('landing.features.travel.text')}</p>
             </div>
           </article>
 
           <article className={`glass reveal ${styles.tile} ${styles.photoTile}`}>
-            <Photo src="/images/rooms/room-5.jpg" alt="Phòng ký túc xá giường tầng" className={styles.bg} />
+            <Photo src="/images/rooms/room-5.jpg" alt={t('landing.features.roommates.alt')} className={styles.bg} />
             <div className={`glass-cap ${styles.cap} ${styles.capSmall}`}>
-              <h3 className={styles.h3Small}>Tìm bạn ở ghép</h3>
-              <p>Chấm điểm hợp nhau theo giờ ngủ, mức sạch sẽ, ngân sách</p>
+              <h3 className={styles.h3Small}>{t('landing.features.roommates.title')}</h3>
+              <p>{t('landing.features.roommates.text')}</p>
             </div>
           </article>
 
           <article className={`glass reveal ${styles.tile} ${styles.span2} ${styles.saveTile}`}>
             <div className={styles.saveText}>
-              <h3>Lưu tin để so sánh</h3>
-              <p>Thả tim những phòng ưng ý, đặt cạnh nhau rồi mới chọn.</p>
+              <h3>{t('landing.features.saved.title')}</h3>
+              <p>{t('landing.features.saved.text')}</p>
               <Button to={paths.saved} size="sm">
-                Xem tin đã lưu
+                {t('landing.features.saved.cta')}
               </Button>
             </div>
             <div className={styles.stack} aria-hidden="true">
@@ -96,14 +99,14 @@ export function Features() {
           </article>
 
           <article className={`reveal ${styles.tile} ${styles.span2} ${styles.photoTile} ${styles.hostTile}`}>
-            <Photo src="/images/areas/trung-tam.jpg" alt="Dãy nhà trọ nhìn từ bên ngoài" className={styles.bg} />
+            <Photo src="/images/areas/trung-tam.jpg" alt={t('landing.features.host.alt')} className={styles.bg} />
             <div className={styles.hostCap}>
               <div className={styles.hostText}>
-                <div className={`eyebrow ${styles.hostEyebrow}`}>Dành cho chủ trọ</div>
-                <h3>Đăng tin miễn phí, đánh dấu hết phòng chỉ một chạm</h3>
+                <div className={`eyebrow ${styles.hostEyebrow}`}>{t('header.nav.landlords')}</div>
+                <h3>{t('landing.features.host.title')}</h3>
               </div>
-              <Button to={paths.login} variant="light">
-                Đăng tin cho thuê
+              <Button to={`${paths.register}?vai-tro=chu-tro`} variant="light">
+                {t('landing.features.host.cta')}
               </Button>
             </div>
           </article>

@@ -1,7 +1,11 @@
 .shell {
   position: relative;
   min-height: 100vh;
+  /* Cắt phần nền màu tràn ra ngoài. Dùng clip thay vì hidden: hidden biến khung này thành vùng cuộn riêng,
+     hiệu ứng hiện dần khi cuộn (.reveal, animation-timeline: view()) bám vào khung này thay vì trang
+     nên các khối cuối trang bị mờ mãi. Trình duyệt cũ không hiểu clip thì dùng hidden ở dòng trên. */
   overflow: hidden;
+  overflow: clip;
   display: flex;
   flex-direction: column;
 }

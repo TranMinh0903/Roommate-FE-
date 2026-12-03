@@ -1,7 +1,10 @@
-import { Link } from 'react-router-dom'
+import { useRef } from 'react'
+import { Link } from '@/components/nav/AppLink'
+import { useTranslation } from 'react-i18next'
 import { paths } from '@/routes'
 import type { RoomSummary } from '@/types/room'
-import { formatDayMonth, formatDistance, formatMillions, isRecent } from '@/lib/format'
+import { formatArea, formatDayMonth, formatDistance, formatMillions, isRecent } from '@/lib/format'
+import { claimRoomPhoto, photoTransitionName } from '@/lib/viewTransition'
 import { Badge } from '@/components/ui/Badge'
 import { Icon } from '@/components/ui/Icon'
 import { Photo } from '@/components/ui/Photo'
@@ -15,19 +18,21 @@ type RoomCardProps = {
 
 // Thẻ phòng gọn dùng ở trang chủ. Trang tìm kiếm dùng RoomResultCard (nhiều thông tin hơn).
 export function RoomCard({ room, saved = false, onToggleSave }: RoomCardProps) {
+  const { t } = useTranslation()
+  const media = useRef<HTMLDivElement>(null)
   const badge = room.isFeatured ? (
-    <Badge tone="boost">Nổi bật</Badge>
+    <Badge tone="boost">{t('card.featured')}</Badge>
   ) : room.status === 'AvailableSoon' && room.availableFrom ? (
-    <Badge tone="white">Trống từ {formatDayMonth(room.availableFrom)}</Badge>
+    <Badge tone="white">{t('card.availableFrom', { date: formatDayMonth(room.availableFrom) })}</Badge>
   ) : isRecent(room.updatedAt) ? (
     <Badge tone="white" className={styles.newBadge}>
-      Mới cập nhật
+      {t('card.justUpdated')}
     </Badge>
   ) : null
 
   return (
-    <article className={`glass ${styles.card}`}>
-      <div className={styles.media}>
+    <article className={`glass ${styles.card}`} data-vt-origin>
+      <div ref={media} className={styles.media} data-vt-photo style={{ viewTransitionName: photoTransitionName(room.id) }}>
         {room.coverImageUrl && <Photo src={room.coverImageUrl} alt={room.title} />}
         {badge && <span className={styles.badge}>{badge}</span>}
         {onToggleSave && (
@@ -35,7 +40,7 @@ export function RoomCard({ room, saved = false, onToggleSave }: RoomCardProps) {
             type="button"
             className={styles.save}
             aria-pressed={saved}
-            aria-label={saved ? `Bỏ lưu ${room.title}` : `Lưu ${room.title}`}
+            aria-label={t(saved ? 'card.unsave' : 'card.save', { title: room.title })}
             onClick={() => onToggleSave(room)}
           >
             <Icon name="heart" size={16} fill={saved ? 'currentColor' : 'none'} />
@@ -44,16 +49,16 @@ export function RoomCard({ room, saved = false, onToggleSave }: RoomCardProps) {
       </div>
       <div className={styles.body}>
         {/* Cả thẻ bấm được nhờ ::after của link, nút lưu vẫn bấm riêng được */}
-        <Link to={paths.room(room.id)} className={styles.title}>
+        <Link to={paths.room(room.id)} state={{ preview: room }} className={styles.title} onClick={() => claimRoomPhoto(room.id, media.current)}>
           {room.title}
         </Link>
         <span className={styles.meta}>
-          {room.areaM2} m²
-          {room.campus && <> · cách trường {formatDistance(room.campus.straightLineMeters)}</>}
+          {formatArea(room.areaM2)} m²
+          {room.campus && <> · {t('card.fromCampus', { km: formatDistance(room.campus.straightLineMeters) })}</>}
         </span>
         <span className={styles.price}>
           {formatMillions(room.monthlyRent)}
-          <span>/tháng</span>
+          <span>{t('common.perMonth')}</span>
         </span>
       </div>
     </article>

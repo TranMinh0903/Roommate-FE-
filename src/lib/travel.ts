@@ -1,6 +1,13 @@
+import i18n from '@/i18n'
 import type { RoomSummary, TravelMode } from '@/types/room'
 import { formatDistance } from './format'
-import { TRAVEL_MODE_LABEL } from './labels'
+import { travelModeLabel } from './labels'
+
+type TravelInfo = Pick<NonNullable<RoomSummary['campus']>, 'straightLineMeters' | 'walkMinutes' | 'bikeMinutes' | 'motorbikeMinutes'>
+
+export function minutesBy(travel: TravelInfo, mode: TravelMode): number | null {
+  return mode === 'walk' ? travel.walkMinutes : mode === 'bike' ? travel.bikeMinutes : travel.motorbikeMinutes
+}
 
 /**
  * Dòng "đi tới trường" trên thẻ phòng:
@@ -15,9 +22,9 @@ export function travelText(
 ): { text: string; estimated: boolean } | null {
   const c = room.campus
   if (!c) return null
-  const minutes = mode === 'walk' ? c.walkMinutes : mode === 'bike' ? c.bikeMinutes : c.motorbikeMinutes
+  const minutes = minutesBy(c, mode)
   const km = formatDistance(c.straightLineMeters)
-  if (minutes === null) return { text: `Cách trường ${km} đường chim bay`, estimated: false }
-  const time = `${minutes} phút ${TRAVEL_MODE_LABEL[mode]}`
-  return { text: first === 'minutes' ? `${time} · ${km} tới trường` : `${km} · ${time} tới trường`, estimated: true }
+  if (minutes === null) return { text: i18n.t('travel.straightOnly', { km }), estimated: false }
+  const time = i18n.t('travel.minutes', { count: minutes, mode: travelModeLabel(mode) })
+  return { text: i18n.t(first === 'minutes' ? 'travel.timeFirst' : 'travel.distanceFirst', { time, km }), estimated: true }
 }

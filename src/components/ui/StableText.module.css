@@ -1,0 +1,14 @@
+.stack {
+  display: inline-grid;
+  justify-items: center;
+}
+
+.stack > * {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+
+/* Chữ của ngôn ngữ kia: chiếm chỗ nhưng không hiện, trình đọc màn hình cũng bỏ qua */
+.ghost {
+  visibility: hidden;
+}

@@ -88,3 +88,30 @@
   background: rgba(255, 255, 255, 0.6);
   color: var(--ink);
 }
+
+/* Đang gửi: nút không mờ đi như khi bị khóa, chỉ hiện vòng xoay */
+.loading:disabled {
+  opacity: 1;
+  cursor: progress;
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2s;
+  }
+}

@@ -191,6 +191,20 @@
   color: var(--muted-2);
 }
 
+.foot {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--muted);
+}
+
 .skeleton .media,
 .line {
   animation: pulse 1.2s ease-in-out infinite;

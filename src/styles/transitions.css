@@ -1,0 +1,244 @@
+/*
+ * Hiệu ứng chuyển trang (View Transition API). Logic ở src/lib/viewTransition.ts.
+ * "Mở cửa sổ bước vào phòng": trang mới hiện trong một ô bo góc nở ra từ chỗ vừa bấm (--vt-t/r/b/l),
+ * trang cũ lùi ra sau và nhạt đi. Quay lại thì ô cửa khép về chỗ cũ.
+ * Thanh menu, khung ảnh trang đăng nhập và thẻ form đứng yên hoặc đổi dáng mượt giữa hai trang.
+ */
+
+:root {
+  --vt-t: 36%;
+  --vt-r: 36%;
+  --vt-b: 36%;
+  --vt-l: 36%;
+  --vt-x: 50%;
+  --vt-y: 50%;
+  --vt-reach: 150vmax;
+  --vt-ease-open: cubic-bezier(0.65, 0, 0.2, 1);
+  --vt-ease-out: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Các phần giữ nguyên giữa hai trang. viewTransition.ts bật từng phần tùy lần đổi trang (data-vt-header, data-vt-auth),
+   để phần nào không có ở cả hai trang thì nằm chung trong ô cửa, không bay lạc ra ngoài */
+html[data-vt-header] .vt-header {
+  view-transition-name: site-header;
+}
+
+html[data-vt-auth] .vt-auth-art {
+  view-transition-name: auth-art;
+}
+
+html[data-vt-auth] .vt-auth-card,
+html[data-vt='card'] .vt-auth-card {
+  view-transition-name: auth-card;
+}
+
+/* Ảnh chụp trang luôn có nền đặc, để trang cũ không lộ qua những chỗ trong suốt của trang mới (và ngược lại) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  background-color: var(--bg);
+}
+
+/* ---- Đi tới trang mới: cửa sổ mở ---- */
+::view-transition-old(root) {
+  animation: vt-recede 620ms var(--vt-ease-out) both;
+}
+
+::view-transition-new(root) {
+  animation: vt-open 620ms var(--vt-ease-open) both;
+}
+
+@keyframes vt-recede {
+  to {
+    opacity: 0.3;
+    transform: scale(0.965);
+    filter: saturate(0.7);
+  }
+}
+
+@keyframes vt-open {
+  from {
+    clip-path: inset(var(--vt-t) var(--vt-r) var(--vt-b) var(--vt-l) round 28px);
+  }
+  to {
+    clip-path: inset(0 round 0);
+  }
+}
+
+/* ---- Quay lại: cửa sổ khép về chỗ đã bấm, trang trước hiện lại phía sau ---- */
+html[data-vt-dir='back']::view-transition-old(root) {
+  z-index: 1;
+  animation: vt-close 520ms var(--vt-ease-open) both;
+}
+
+html[data-vt-dir='back']::view-transition-new(root) {
+  animation: vt-return 520ms var(--vt-ease-out) both;
+}
+
+@keyframes vt-close {
+  from {
+    clip-path: inset(0 0 0 0 round 0);
+  }
+  to {
+    clip-path: inset(var(--vt-t) var(--vt-r) var(--vt-b) var(--vt-l) round 28px);
+  }
+}
+
+@keyframes vt-return {
+  from {
+    opacity: 0.3;
+    transform: scale(0.965);
+  }
+}
+
+/* Giữa các trang tài khoản: khung ảnh và thẻ form tự chuyển động (bên dưới), phần nền giống nhau nên đổi ngay */
+html[data-vt-auth]::view-transition-old(root),
+html[data-vt-auth]::view-transition-new(root) {
+  animation: none;
+}
+
+/* ---- Ảnh phòng bay từ thẻ vào khung ảnh lớn (và ngược lại) ---- */
+::view-transition-group(room-photo) {
+  animation-duration: 620ms;
+  animation-timing-function: var(--vt-ease-open);
+}
+
+::view-transition-image-pair(room-photo) {
+  overflow: hidden;
+  border-radius: 18px;
+}
+
+::view-transition-old(room-photo),
+::view-transition-new(room-photo) {
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---- Trang tài khoản: khung ảnh đứng yên, thẻ form co giãn theo nội dung mới ---- */
+::view-transition-group(auth-card) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--vt-ease-open);
+}
+
+::view-transition-image-pair(auth-card) {
+  overflow: hidden;
+  border-radius: 32px;
+}
+
+::view-transition-old(auth-card) {
+  animation: vt-fade-out 180ms ease-out both;
+}
+
+::view-transition-new(auth-card) {
+  animation: vt-fade-in 300ms 120ms ease-out both;
+}
+
+@keyframes vt-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes vt-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* Hướng trượt của nội dung thẻ form: quay lại thì trượt từ trái */
+html[data-vt-dir='back']::view-transition-new(auth-card) {
+  animation-name: vt-fade-in-back;
+}
+
+@keyframes vt-fade-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+}
+
+/* Đổi bước trong thẻ form: chỉ thẻ chuyển động, nền trang đứng yên */
+html[data-vt='card']::view-transition-old(root),
+html[data-vt='card']::view-transition-new(root) {
+  animation: none;
+}
+
+html[data-vt='card'][data-vt-dir='forward']::view-transition-new(auth-card) {
+  animation-name: vt-fade-in-forward;
+}
+
+@keyframes vt-fade-in-forward {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+}
+
+/* Gửi không được: thẻ lắc nhẹ */
+.vt-shake {
+  animation: vt-shake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes vt-shake {
+  20%,
+  60% {
+    transform: translateX(-7px);
+  }
+  40%,
+  80% {
+    transform: translateX(7px);
+  }
+}
+
+/* ---- Đổi ngôn ngữ: chữ mới loang ra từ nút VI | EN như vệt mực, mép mềm; cả trang là một khối ---- */
+@property --vt-ink {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+html[data-vt='lang'] .vt-header,
+html[data-vt='lang'] .vt-auth-art,
+html[data-vt='lang'] .vt-auth-card,
+html[data-vt='lang'] [data-vt-photo] {
+  view-transition-name: none !important;
+}
+
+html[data-vt='lang']::view-transition-old(root) {
+  animation: none;
+}
+
+html[data-vt='lang']::view-transition-new(root) {
+  mask-image: radial-gradient(circle at var(--vt-x) var(--vt-y), #000 var(--vt-ink), transparent calc(var(--vt-ink) + 24px));
+  animation: vt-ink 820ms cubic-bezier(0.55, 0, 0.25, 1) both;
+}
+
+/* Nút VI | EN: chỉ hiện bản đang chạy, đứng yên tại chỗ */
+::view-transition-group(lang-switch),
+::view-transition-new(lang-switch) {
+  animation: none;
+}
+
+::view-transition-old(lang-switch) {
+  display: none;
+}
+
+@keyframes vt-ink {
+  from {
+    --vt-ink: -24px;
+  }
+  to {
+    --vt-ink: var(--vt-reach);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vt-shake {
+    animation: none;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

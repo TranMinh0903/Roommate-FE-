@@ -23,3 +23,13 @@ export const SEARCH_RADIUS_KM = [1, 2, 3, 5, 10] as const // FR-SRCH-03, SearchV
 export const TRAVEL_MINUTES = [10, 15, 20, 30] as const // FR-SRCH-03, SearchValidator.TravelMinutes
 export const MAP_PIN_LIMIT = 500 // RoomSearchService.MaxMapPins
 export const SEARCH_TEXT_MAX = 200 // SearchValidator: q tối đa 200 ký tự
+
+export const SAVED_MAX = 200 // BR-37, RoomSearchService.MaxSaved
+export const VIEWED_MAX = 50 // FR-SRCH-10, RoomSearchService.ViewedHistorySize
+export const REVIEW_PAGE_SIZE = 20 // ReviewService.PageSize
+
+/** Ước tính chi phí (FR-SRCH-09, RoomSearchService.EstimateCostAsync) */
+export const COST = { defaultKwh: 100, maxKwh: 5000, assumedWaterM3PerPerson: 4, maxWaterM3: 500 } as const
+
+/** Đặt lịch xem phòng (BR-32, AppointmentValidator.cs): giờ Việt Nam */
+export const APPOINTMENT = { minLeadHours: 2, maxDaysAhead: 14, earliest: '07:00', latest: '21:00', noteMax: 500 } as const

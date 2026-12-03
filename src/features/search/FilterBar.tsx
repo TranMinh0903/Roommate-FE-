@@ -1,5 +1,6 @@
+import { useTranslation } from 'react-i18next'
 import type { Campus, TravelMode } from '@/types/room'
-import { campusLabel, TRAVEL_MODE_LABEL, TRAVEL_MODES } from '@/lib/labels'
+import { campusLabel, capitalize, TRAVEL_MODES, travelModeLabel } from '@/lib/labels'
 import { SEARCH_RADIUS_KM, TRAVEL_MINUTES } from '@/lib/rules'
 import { FieldSelect } from '@/components/ui/FieldSelect'
 import { Icon } from '@/components/ui/Icon'
@@ -18,8 +19,10 @@ type FilterBarProps = {
 const DEFAULT_RADIUS: Distance = { kind: 'radius', km: 3 }
 const DEFAULT_TIME: Distance = { kind: 'time', minutes: 15, mode: 'motorbike' }
 
+
 // Hàng lọc chính: trường, cách trường (bán kính hoặc thời gian đi), mức giá, nút mở "Bộ lọc khác".
 export function FilterBar({ state, campuses, moreCount, onChange, onOpenMore }: FilterBarProps) {
+  const { t } = useTranslation()
   const { campusId, distance } = state
   const noCampus = campusId === null
 
@@ -36,8 +39,8 @@ export function FilterBar({ state, campuses, moreCount, onChange, onOpenMore }: 
 
   return (
     <div className={`glass ${styles.bar}`}>
-      <FieldSelect label="Trường" className={styles.campus} value={campusId ?? ''} onChange={(e) => pickCampus(e.target.value)}>
-        <option value="">Chưa chọn trường</option>
+      <FieldSelect label={t('search.filters.campus')} className={styles.campus} value={campusId ?? ''} onChange={(e) => pickCampus(e.target.value)}>
+        <option value="">{t('search.filters.noCampus')}</option>
         {campuses?.map((c) => (
           <option key={c.id} value={c.id}>
             {campusLabel(c)}
@@ -47,18 +50,18 @@ export function FilterBar({ state, campuses, moreCount, onChange, onOpenMore }: 
 
       <div className={styles.distance}>
         <span className={styles.label} id="dist-label">
-          Cách trường
+          {t('search.filters.distance')}
         </span>
         {noCampus ? (
-          <span className={styles.hint}>Chọn trường để lọc theo khoảng cách hoặc thời gian đi tới cổng trường</span>
+          <span className={styles.hint}>{t('search.filters.distanceHint')}</span>
         ) : (
           <div className={styles.row}>
             <Segmented
-              label="Cách tính"
+              label={t('search.filters.distanceKind')}
               value={mode}
               options={[
-                { value: 'radius', label: 'Bán kính' },
-                { value: 'time', label: 'Thời gian đi' },
+                { value: 'radius', label: t('search.filters.radius') },
+                { value: 'time', label: t('search.filters.travelTime') },
               ]}
               onChange={(kind) => onChange({ distance: kind === 'radius' ? DEFAULT_RADIUS : DEFAULT_TIME })}
             />
@@ -67,7 +70,13 @@ export function FilterBar({ state, campuses, moreCount, onChange, onOpenMore }: 
                 {SEARCH_RADIUS_KM.map((km) => {
                   const on = distance?.kind === 'radius' && distance.km === km
                   return (
-                    <Pill key={km} on={on} className={styles.num} aria-label={`Trong ${km} km`} onClick={() => onChange({ distance: on ? null : { kind: 'radius', km } })}>
+                    <Pill
+                      key={km}
+                      on={on}
+                      className={styles.num}
+                      aria-label={t('search.filters.withinKm', { km })}
+                      onClick={() => onChange({ distance: on ? null : { kind: 'radius', km } })}
+                    >
                       {km}
                     </Pill>
                   )
@@ -84,17 +93,17 @@ export function FilterBar({ state, campuses, moreCount, onChange, onOpenMore }: 
                       key={minutes}
                       on={on}
                       className={styles.num}
-                      aria-label={`Tối đa ${minutes} phút`}
+                      aria-label={t('search.filters.maxMinutes', { count: minutes })}
                       onClick={() => onChange({ distance: on ? null : { kind: 'time', minutes, mode: travelMode } })}
                     >
                       {minutes}
                     </Pill>
                   )
                 })}
-                <span className={styles.unit}>phút</span>
+                <span className={styles.unit}>{t('search.filters.minutesUnit')}</span>
                 <span className={styles.vehicle}>
                   <label htmlFor="travel-mode" className="sr-only">
-                    Phương tiện
+                    {t('search.filters.vehicle')}
                   </label>
                   <select
                     id="travel-mode"
@@ -105,7 +114,7 @@ export function FilterBar({ state, campuses, moreCount, onChange, onOpenMore }: 
                   >
                     {TRAVEL_MODES.map((m) => (
                       <option key={m} value={m}>
-                        {TRAVEL_MODE_LABEL[m][0].toUpperCase() + TRAVEL_MODE_LABEL[m].slice(1)}
+                        {capitalize(travelModeLabel(m))}
                       </option>
                     ))}
                   </select>
@@ -118,21 +127,21 @@ export function FilterBar({ state, campuses, moreCount, onChange, onOpenMore }: 
       </div>
 
       <FieldSelect
-        label="Mức giá"
+        label={t('search.filters.price')}
         className={styles.price}
         value={state.price ?? ''}
         onChange={(e) => onChange({ price: (e.target.value || null) as PriceValue | null })}
       >
-        <option value="">Mọi mức giá</option>
+        <option value="">{t('search.filters.anyPrice')}</option>
         {PRICE_PRESETS.map((p) => (
           <option key={p.value} value={p.value}>
-            {p.label}
+            {t(`search.options.price.${p.value}`)}
           </option>
         ))}
       </FieldSelect>
 
       <button type="button" className={styles.more} onClick={onOpenMore} aria-haspopup="dialog">
-        <Icon name="sliders" size={18} /> Bộ lọc khác
+        <Icon name="sliders" size={18} /> {t('search.filters.more')}
         {moreCount > 0 && <span className={styles.count}>{moreCount}</span>}
       </button>
     </div>

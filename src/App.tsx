@@ -1,39 +1,93 @@
-import { lazy, Suspense } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { Suspense, type ComponentType } from 'react'
+import { createBrowserRouter, Outlet, RouterProvider, type RouteObject } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { paths } from './routes'
+import { RequireAuth } from './auth/RequireAuth'
 import { ScrollManager } from './components/layout/ScrollManager'
-import PlaceholderPage from './pages/PlaceholderPage'
+import { Toaster } from './components/ui/Toaster'
+import PlaceholderPage, { type PlaceholderKey } from './pages/PlaceholderPage'
 import NotFoundPage from './pages/NotFoundPage'
 
 // Mỗi trang lớn tải riêng (code splitting): mở trang chủ không phải tải code của trang chủ trọ.
-const LandingPage = lazy(() => import('./features/landing/LandingPage'))
-const SearchPage = lazy(() => import('./features/search/SearchPage'))
+// Dùng `lazy` của react-router (không dùng React.lazy) để router tải xong code trang mới rồi mới đổi trang:
+// nhờ vậy hiệu ứng chuyển trang chụp được trang mới thay vì một màn trắng.
+const page = (load: () => Promise<{ default: ComponentType }>) => async () => ({ Component: (await load()).default })
 
-export default function App() {
+const placeholder = (key: PlaceholderKey): RouteObject['element'] => <PlaceholderPage page={key} />
+
+function RootLayout() {
   return (
-    <BrowserRouter>
+    <>
       <ScrollManager />
       <Suspense fallback={null}>
-        <Routes>
-          <Route path={paths.home} element={<LandingPage />} />
-
-          <Route path={paths.search} element={<SearchPage />} />
-
-          {/* Sinh viên: đã có thiết kế, chưa code */}
-          <Route path="/phong/:id" element={<PlaceholderPage title="Chi tiết phòng" design="Chi tiết phòng" />} />
-          <Route path={paths.login} element={<PlaceholderPage title="Đăng nhập, đăng ký" design="Đăng nhập · Đăng ký · Quên mật khẩu" />} />
-          <Route path={paths.saved} element={<PlaceholderPage title="Phòng đã lưu" design="Phòng đã lưu · so sánh" />} />
-          <Route path={paths.appointments} element={<PlaceholderPage title="Lịch hẹn xem phòng" design="Lịch hẹn xem phòng" />} />
-          <Route path={paths.messages} element={<PlaceholderPage title="Tin nhắn" design="Tin nhắn" />} />
-
-          {/* Chủ trọ */}
-          <Route path={paths.host.buildings} element={<PlaceholderPage title="Dãy trọ của tôi" design="Chủ trọ · Dãy trọ của tôi" />} />
-          <Route path={paths.host.newListing} element={<PlaceholderPage title="Đăng phòng" design="Chủ trọ · Đăng phòng (4 bước)" />} />
-          <Route path={paths.host.viewings} element={<PlaceholderPage title="Lịch xem phòng" design="Chủ trọ · Lịch xem phòng" />} />
-
-          <Route path="*" element={<NotFoundPage />} />
-        </Routes>
+        <Outlet />
       </Suspense>
-    </BrowserRouter>
+      <Toaster />
+    </>
   )
+}
+
+// Màn trống trong lúc tải đoạn mã của trang đầu tiên (thường chỉ vài chục mili giây)
+function Blank() {
+  return null
+}
+
+const router = createBrowserRouter([
+  {
+    element: <RootLayout />,
+    HydrateFallback: Blank,
+    children: [
+      { path: paths.home, lazy: page(() => import('./features/landing/LandingPage')) },
+      { path: paths.search, lazy: page(() => import('./features/search/SearchPage')) },
+      { path: '/phong/:id', lazy: page(() => import('./features/room/RoomDetailPage')) },
+
+      // Tài khoản
+      { path: paths.login, lazy: page(() => import('./features/auth/LoginPage')) },
+      { path: paths.register, lazy: page(() => import('./features/auth/RegisterPage')) },
+      { path: paths.forgotPassword, lazy: page(() => import('./features/auth/ForgotPasswordPage')) },
+      {
+        element: <RequireAuth />,
+        children: [
+          { path: paths.changePassword, lazy: page(() => import('./features/account/ChangePasswordPage')) },
+          { path: paths.messages, element: placeholder('messages') },
+        ],
+      },
+
+      // Người thuê
+      {
+        element: <RequireAuth roles={['Tenant']} />,
+        children: [
+          { path: paths.saved, lazy: page(() => import('./features/saved/SavedPage').then((m) => ({ default: () => <m.default kind="saved" /> }))) },
+          { path: paths.viewed, lazy: page(() => import('./features/saved/SavedPage').then((m) => ({ default: () => <m.default kind="viewed" /> }))) },
+          { path: paths.appointments, element: placeholder('appointments') },
+        ],
+      },
+
+      // Chủ trọ
+      {
+        element: <RequireAuth roles={['Landlord']} />,
+        children: [
+          { path: paths.host.buildings, element: placeholder('buildings') },
+          { path: paths.host.newListing, element: placeholder('newListing') },
+          { path: paths.host.viewings, element: placeholder('viewings') },
+        ],
+      },
+
+      // Trang nội dung chưa làm
+      { path: '/o-ghep', element: placeholder('roommates') },
+      { path: '/cam-nang', element: placeholder('guide') },
+      { path: '/dieu-khoan', element: placeholder('terms') },
+      { path: '/quyen-rieng-tu', element: placeholder('privacy') },
+      { path: '/quy-dinh', element: placeholder('rules') },
+      { path: '/ho-tro', element: placeholder('support') },
+
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+])
+
+export default function App() {
+  // Đăng ký theo dõi ngôn ngữ ở gốc: đổi ngôn ngữ thì cả app vẽ lại, kể cả chữ do các hàm định dạng ngoài component tạo ra
+  useTranslation()
+  return <RouterProvider router={router} />
 }

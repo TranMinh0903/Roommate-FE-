@@ -1,6 +1,7 @@
 import { useEffect, useEffectEvent, useRef, type ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import type { Amenity, RoomType } from '@/types/room'
-import { amenityLabel, ROOM_TYPE_LABEL, ROOM_TYPES } from '@/lib/labels'
+import { amenityLabel, roomTypeLabel, ROOM_TYPES } from '@/lib/labels'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { Pill } from '@/components/ui/Pill'
@@ -32,6 +33,7 @@ function Group({ title, note, children }: { title: string; note?: string; childr
 
 // Ngăn kéo "Bộ lọc khác" bên phải. Bấm là lọc luôn (danh sách phía sau cập nhật ngay), nút cuối chỉ để đóng.
 export function MoreFilters({ state, amenities, count, onChange, onClose }: MoreFiltersProps) {
+  const { t } = useTranslation()
   const closeRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
 
@@ -73,49 +75,49 @@ export function MoreFilters({ state, amenities, count, onChange, onClose }: More
       <div ref={panelRef} className={`glass ${styles.drawer}`} role="dialog" aria-modal="true" aria-labelledby="more-title">
         <div className={styles.head}>
           <h2 id="more-title" className={styles.title}>
-            Bộ lọc khác
+            {t('search.more.title')}
           </h2>
-          <button ref={closeRef} type="button" className={styles.close} aria-label="Đóng bộ lọc" onClick={onClose}>
+          <button ref={closeRef} type="button" className={styles.close} aria-label={t('search.more.close')} onClick={onClose}>
             <Icon name="x" size={16} strokeWidth={2.4} />
           </button>
         </div>
 
         <div className={styles.body}>
-          <Group title="Loại phòng">
-            {ROOM_TYPES.map((t: RoomType) => (
-              <Pill key={t} on={state.roomTypes.includes(t)} onClick={() => onChange({ roomTypes: toggle(state.roomTypes, t) })}>
-                {ROOM_TYPE_LABEL[t]}
+          <Group title={t('search.more.roomType')}>
+            {ROOM_TYPES.map((type: RoomType) => (
+              <Pill key={type} on={state.roomTypes.includes(type)} onClick={() => onChange({ roomTypes: toggle(state.roomTypes, type) })}>
+                {roomTypeLabel(type)}
               </Pill>
             ))}
           </Group>
 
-          <Group title="Diện tích">
+          <Group title={t('search.more.area')}>
             {AREA_PRESETS.map((a) => (
               <Pill key={a.value} on={state.area === a.value} onClick={() => onChange({ area: state.area === a.value ? null : a.value })}>
-                {a.label}
+                {t(`search.options.area.${a.value}`)}
               </Pill>
             ))}
           </Group>
 
-          <Group title="Số người sẽ ở" note="Chỉ hiện phòng ở được từ chừng này người trở lên.">
-            {OCCUPANT_OPTIONS.map((o) => (
-              <Pill key={o.value} on={state.occupants === o.value} onClick={() => onChange({ occupants: state.occupants === o.value ? null : o.value })}>
-                {o.label}
+          <Group title={t('search.more.occupants')} note={t('search.more.occupantsNote')}>
+            {OCCUPANT_OPTIONS.map((n) => (
+              <Pill key={n} on={state.occupants === n} onClick={() => onChange({ occupants: state.occupants === n ? null : n })}>
+                {n === 4 ? t('search.options.occupantsFrom', { count: n }) : t('search.options.occupants', { count: n })}
               </Pill>
             ))}
           </Group>
 
-          <Group title="Giới tính người ở" note="Gồm cả phòng không giới hạn nam nữ.">
+          <Group title={t('search.more.gender')} note={t('search.more.genderNote')}>
             {GENDER_OPTIONS.map((g) => (
               <Pill key={g.value} on={state.gender === g.value} onClick={() => onChange({ gender: state.gender === g.value ? null : g.value })}>
-                {g.label}
+                {t(`search.options.gender.${g.value}`)}
               </Pill>
             ))}
           </Group>
 
-          <Group title="Tiện ích" note="Phòng phải có đủ các tiện ích đã chọn.">
+          <Group title={t('search.more.amenities')} note={t('search.more.amenitiesNote')}>
             {amenities === undefined ? (
-              <span className={styles.note}>Đang tải danh sách tiện ích…</span>
+              <span className={styles.note}>{t('search.more.amenitiesLoading')}</span>
             ) : (
               amenities.map((a) => (
                 <Pill key={a.id} on={state.amenityIds.includes(a.id)} onClick={() => onChange({ amenityIds: toggle(state.amenityIds, a.id) })}>
@@ -125,10 +127,10 @@ export function MoreFilters({ state, amenities, count, onChange, onClose }: More
             )}
           </Group>
 
-          <Group title="Quy định">
+          <Group title={t('search.more.rules')}>
             {RULE_OPTIONS.map((r) => (
               <Pill key={r.key} on={state[r.key]} onClick={() => onChange({ [r.key]: !state[r.key] })}>
-                {r.label}
+                {t(`search.options.rule.${r.key}`)}
               </Pill>
             ))}
           </Group>
@@ -136,10 +138,10 @@ export function MoreFilters({ state, amenities, count, onChange, onClose }: More
 
         <div className={styles.foot}>
           <button type="button" className={styles.clear} onClick={clearAll}>
-            Xóa bộ lọc
+            {t('search.more.clear')}
           </button>
           <Button size="lg" onClick={onClose}>
-            {count === null ? 'Xem kết quả' : `Xem ${count} phòng`}
+            {count === null ? t('search.more.show') : t('search.more.showCount', { count })}
           </Button>
         </div>
       </div>
