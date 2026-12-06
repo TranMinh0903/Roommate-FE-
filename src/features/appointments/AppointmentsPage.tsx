@@ -25,14 +25,15 @@ import styles from './AppointmentsPage.module.css'
 // Tải một lần cả danh sách (GET /api/users/me/appointments) rồi lọc ở máy, để mỗi mục lọc hiện được số lượng.
 // Bộ lọc nằm trên URL (?loc=sap-toi) nên tải lại trang hay gửi link vẫn giữ.
 
-type Filter = 'all' | 'upcoming' | 'past' | AppointmentStatus
+/** closed: lịch đã kết thúc (đã diễn ra, bị từ chối, đã hủy, hết hạn), kể cả lịch bị từ chối có giờ hẹn còn ở phía trước */
+type Filter = 'all' | 'upcoming' | 'closed' | AppointmentStatus
 
 const STATUSES: AppointmentStatus[] = ['Pending', 'Confirmed', 'Completed', 'Rejected', 'Cancelled', 'Expired']
 
 const SLUG: Record<Filter, string> = {
   all: '',
   upcoming: 'sap-toi',
-  past: 'da-qua',
+  closed: 'da-ket-thuc',
   Pending: 'cho-xac-nhan',
   Confirmed: 'da-xac-nhan',
   Completed: 'da-dien-ra',
@@ -49,14 +50,14 @@ function parseFilter(slug: string | null): Filter {
 }
 
 const at = (a: Appointment) => parseUtc(a.scheduledAt).getTime()
-/** Sắp tới: gần nhất trước. Đã qua: mới nhất trước */
+/** Sắp tới: gần nhất trước. Đã kết thúc: giờ hẹn muộn nhất trước */
 const soonestFirst = (a: Appointment, b: Appointment) => at(a) - at(b)
 const latestFirst = (a: Appointment, b: Appointment) => at(b) - at(a)
 
 function matches(a: Appointment, filter: Filter, now: number): boolean {
   if (filter === 'all') return true
   if (filter === 'upcoming') return isUpcoming(a, now)
-  if (filter === 'past') return !isUpcoming(a, now)
+  if (filter === 'closed') return !isUpcoming(a, now)
   return displayStatus(a, now) === filter
 }
 
@@ -98,21 +99,21 @@ export default function AppointmentsPage() {
 
   const all = useMemo(() => (list.data ?? []).map((a) => updated[a.id] ?? a), [list.data, updated])
   const upcoming = all.filter((a) => isUpcoming(a, now)).sort(soonestFirst)
-  const past = all.filter((a) => !isUpcoming(a, now)).sort(latestFirst)
+  const closed = all.filter((a) => !isUpcoming(a, now)).sort(latestFirst)
   const pending = all.filter((a) => displayStatus(a, now) === 'Pending').length
 
   const counts = useMemo(() => {
-    const result = { all: all.length, upcoming: 0, past: 0 } as Record<Filter, number>
+    const result = { all: all.length, upcoming: 0, closed: 0 } as Record<Filter, number>
     for (const s of STATUSES) result[s] = 0
     for (const a of all) {
-      result[isUpcoming(a, now) ? 'upcoming' : 'past']++
+      result[isUpcoming(a, now) ? 'upcoming' : 'closed']++
       result[displayStatus(a, now)]++
     }
     return result
   }, [all, now])
 
   // Mục lọc chung luôn có; mục theo trạng thái chỉ hiện khi có lịch, trừ mục đang chọn (mở từ link)
-  const filters: Filter[] = ['all', 'upcoming', 'past', ...STATUSES.filter((s) => counts[s] > 0 || s === filter)]
+  const filters: Filter[] = ['all', 'upcoming', 'closed', ...STATUSES.filter((s) => counts[s] > 0 || s === filter)]
 
   function choose(next: Filter) {
     setParams(
@@ -193,12 +194,12 @@ export default function AppointmentsPage() {
             <div className={styles.list}>{upcoming.map(card)}</div>
           </section>
         )}
-        {past.length > 0 && (
-          <section className={styles.section} aria-labelledby="apt-past">
-            <h2 id="apt-past" className={styles.sectionTitle}>
-              {t('appointments.filter.past')} <span>{past.length}</span>
+        {closed.length > 0 && (
+          <section className={styles.section} aria-labelledby="apt-closed">
+            <h2 id="apt-closed" className={styles.sectionTitle}>
+              {t('appointments.filter.closed')} <span>{closed.length}</span>
             </h2>
-            <div className={styles.list}>{past.map(card)}</div>
+            <div className={styles.list}>{closed.map(card)}</div>
           </section>
         )}
       </>
@@ -231,7 +232,7 @@ export default function AppointmentsPage() {
           <div className={styles.filters} role="group" aria-label={t('appointments.filter.label')}>
             {filters.map((f) => (
               <Pill key={f} on={f === filter} onClick={() => choose(f)}>
-                {f === 'all' || f === 'upcoming' || f === 'past' ? t(`appointments.filter.${f}`) : t(`appointments.status.${f}`)}
+                {f === 'all' || f === 'upcoming' || f === 'closed' ? t(`appointments.filter.${f}`) : t(`appointments.status.${f}`)}
                 <span className={styles.count}>{counts[f]}</span>
               </Pill>
             ))}

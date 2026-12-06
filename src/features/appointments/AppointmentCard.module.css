@@ -7,9 +7,9 @@
   border-radius: var(--radius-lg);
 }
 
-/* Lịch đã qua, đã hủy: nhạt hơn để lịch sắp tới nổi lên */
-.past .when,
-.past .thumb {
+/* Lịch đã kết thúc (đã diễn ra, đã hủy, bị từ chối, hết hạn): nhạt hơn để lịch sắp tới nổi lên */
+.closed .when,
+.closed .thumb {
   opacity: 0.72;
 }
 

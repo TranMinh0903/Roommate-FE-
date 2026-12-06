@@ -570,7 +570,7 @@ export const vi = {
       label: 'Lọc lịch hẹn',
       all: 'Tất cả',
       upcoming: 'Sắp tới',
-      past: 'Đã qua',
+      closed: 'Đã kết thúc',
     },
     status: {
       Pending: 'Chờ xác nhận',

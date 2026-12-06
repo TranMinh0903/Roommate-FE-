@@ -566,7 +566,7 @@ export const en: Messages = {
       label: 'Filter appointments',
       all: 'All',
       upcoming: 'Upcoming',
-      past: 'Past',
+      closed: 'Closed',
     },
     status: {
       Pending: 'Waiting for confirmation',

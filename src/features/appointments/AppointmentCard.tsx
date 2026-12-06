@@ -51,7 +51,7 @@ export function AppointmentCard({ appointment: a, now, onCancel, onMessage, mess
   const reason = status === 'Rejected' ? a.rejectReason : status === 'Cancelled' ? a.cancelReason : null
 
   return (
-    <article className={['glass', styles.card, !upcoming && styles.past].filter(Boolean).join(' ')} aria-label={`${a.roomTitle} · ${time.full}`}>
+    <article className={['glass', styles.card, !upcoming && styles.closed].filter(Boolean).join(' ')} aria-label={`${a.roomTitle} · ${time.full}`}>
       <div className={styles.when}>
         <span className={styles.month}>{time.month}</span>
         <span className={styles.day}>{time.day}</span>
