@@ -3,14 +3,11 @@ import { APPOINTMENT_LIFECYCLE } from '@/lib/rules'
 import { ApiError } from '../client'
 import { mockRooms, type MockRoom } from './data'
 import { invalid, simulate } from './delay'
-import { mutate, requireRole, settleAppointments, userOf, type Db, type MockUser } from './db'
+import { mutate, requireRole, SAMPLE_TENANT_ID, settleAppointments, userOf, type Db, type MockUser } from './db'
 import { detailOf } from './rooms'
 
 // Bản giả của AppointmentService (backend) cho màn Lịch hẹn: danh sách của người thuê, hủy lịch.
 // Đặt lịch giả nằm ở mockCreateAppointment (src/api/mock/rooms.ts) vì gọi từ trang chi tiết phòng.
-
-/** Người thuê mẫu sinhvien@roommate.vn (src/api/mock/db.ts) */
-const SAMPLE_TENANT_ID = '0193c0de-3000-7000-8000-000000000001'
 
 const HOUR = 3_600_000
 const DAY = 24 * HOUR

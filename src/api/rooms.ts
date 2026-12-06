@@ -1,8 +1,10 @@
 import type { PagedResult } from '@/types/api'
 import type { MapPin, RoomSummary } from '@/types/room'
-import type { Appointment, Conversation, CostEstimate, RoomDetail, RoomReviews } from '@/types/roomDetail'
+import type { Conversation } from '@/types/chat'
+import type { Appointment, CostEstimate, RoomDetail, RoomReviews } from '@/types/roomDetail'
 import type { RoomSearchQuery } from '@/types/search'
 import { currentAccessToken, request, USE_MOCK } from './client'
+import { mockStartConversation } from './mock/chat'
 import { delay } from './mock/delay'
 import * as mockDetail from './mock/rooms'
 import { mockMapPins, mockSearchRooms } from './mock/search'
@@ -72,6 +74,6 @@ export async function createAppointment(roomId: string, scheduledAt: string, not
 }
 
 export async function startConversation(roomId: string): Promise<Conversation> {
-  if (USE_MOCK) return mockDetail.mockStartConversation(roomId, await currentAccessToken())
+  if (USE_MOCK) return mockStartConversation(roomId, await currentAccessToken())
   return request<Conversation>(`/rooms/${roomId}/conversations`, { method: 'POST' })
 }
