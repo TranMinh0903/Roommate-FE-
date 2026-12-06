@@ -33,3 +33,10 @@ export const COST = { defaultKwh: 100, maxKwh: 5000, assumedWaterM3PerPerson: 4,
 
 /** Đặt lịch xem phòng (BR-32, AppointmentValidator.cs): giờ Việt Nam */
 export const APPOINTMENT = { minLeadHours: 2, maxDaysAhead: 14, earliest: '07:00', latest: '21:00', noteMax: 500 } as const
+
+/**
+ * Hủy lịch và trạng thái tự đổi (BR-32, BR-33; AppointmentValidator.MaxReasonLength, AppointmentService.MaxPendingPerTenant,
+ * AppointmentRepository.CompleteAfter): lý do hủy bắt buộc, tối đa 500 ký tự; tối đa 5 lịch Chờ xác nhận cùng lúc;
+ * lịch Đã xác nhận thành Đã diễn ra sau giờ hẹn 2 giờ.
+ */
+export const APPOINTMENT_LIFECYCLE = { reasonMax: 500, maxPending: 5, completeAfterHours: 2 } as const
