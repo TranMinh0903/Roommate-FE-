@@ -870,7 +870,6 @@ export const en: Messages = {
     eyebrow: 'In progress',
     text: 'This screen is designed and will be built in the coming weeks.',
     pages: {
-      messages: 'Messages',
       buildings: 'My buildings',
       newListing: 'Post a room',
       viewings: 'Viewing schedule',

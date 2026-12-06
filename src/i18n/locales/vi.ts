@@ -874,7 +874,6 @@ export const vi = {
     eyebrow: 'Đang làm',
     text: 'Màn này đã có thiết kế và sẽ được làm ở các tuần sau.',
     pages: {
-      messages: 'Tin nhắn',
       buildings: 'Dãy trọ của tôi',
       newListing: 'Đăng phòng',
       viewings: 'Lịch xem phòng',
