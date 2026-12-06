@@ -59,7 +59,7 @@ const router = createBrowserRouter([
         children: [
           { path: paths.saved, lazy: page(() => import('./features/saved/SavedPage').then((m) => ({ default: () => <m.default kind="saved" /> }))) },
           { path: paths.viewed, lazy: page(() => import('./features/saved/SavedPage').then((m) => ({ default: () => <m.default kind="viewed" /> }))) },
-          { path: paths.appointments, element: placeholder('appointments') },
+          { path: paths.appointments, lazy: page(() => import('./features/appointments/AppointmentsPage')) },
         ],
       },
 
