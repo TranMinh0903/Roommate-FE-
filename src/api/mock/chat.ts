@@ -2,14 +2,14 @@ import type { BlockedUser, ChatMessage, ChatRoomCard, Conversation, MessagePage 
 import type { PersonSummary } from '@/types/roomDetail'
 import { CHAT } from '@/lib/rules'
 import { ApiError } from '../client'
-import { emitMockRealtime } from '../realtime'
+import { emitRealtime } from '../realtimeBus'
 import { mockRooms, type MockRoom } from './data'
 import { invalid, simulate } from './delay'
 import { mutate, read, requireRole, SAMPLE_TENANT_ID, userOf, type Db, type MockConversation } from './db'
 import { detailOf } from './rooms'
 
 // Bản giả của ChatService (backend): hội thoại hỏi phòng, tin nhắn, đã xem, chặn. Có cùng kiểm tra và mã lỗi như backend.
-// Sự kiện realtime ("message", "read") phát qua emitMockRealtime thay cho SignalR.
+// Sự kiện realtime ("message", "read") phát qua emitRealtime (src/api/realtimeBus.ts) thay cho SignalR.
 // Để thử được giao diện realtime: tin đầu tiên người thuê gửi trong một hội thoại, chủ trọ giả "xem" sau 2 giây và
 // trả lời một lần sau 4 giây. Chủ trọ giả không có tài khoản đăng nhập được (chỉ có tên lấy từ tin phòng).
 
@@ -215,7 +215,7 @@ export function mockSendMessage(id: string, token: string | null, content: strin
       if (firstFromTenant) c.autoReplied = true
       return { message: addText(data, c, user.id, text, Date.now()), conversation: { ...c }, firstFromTenant }
     })
-    emitMockRealtime('message', message)
+    emitRealtime('message', message)
     if (firstFromTenant) simulateLandlord(conversation, message)
     return message
   }, 300)
@@ -228,7 +228,7 @@ function simulateLandlord(c: MockConversation, message: ChatMessage) {
       const live = data.conversations.find((x) => x.id === c.id)
       if (live) live.userBLastReadId = Math.max(live.userBLastReadId ?? 0, message.id)
     })
-    emitMockRealtime('read', { conversationId: c.id, userId: c.userBId, lastReadMessageId: message.id })
+    emitRealtime('read', { conversationId: c.id, userId: c.userBId, lastReadMessageId: message.id })
   }, 2000)
   window.setTimeout(() => {
     const reply = mutate((data) => {
@@ -236,7 +236,7 @@ function simulateLandlord(c: MockConversation, message: ChatMessage) {
       if (!live || isBlocked(data, live.userAId, live.userBId)) return null
       return addText(data, live, live.userBId, 'Chào bạn, mình nhận được tin rồi nhé. Bạn muốn qua xem phòng hôm nào?', Date.now())
     })
-    if (reply) emitMockRealtime('message', reply)
+    if (reply) emitRealtime('message', reply)
   }, 4000)
 }
 
