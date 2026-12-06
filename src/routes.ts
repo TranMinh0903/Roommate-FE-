@@ -1,8 +1,14 @@
 // Đường dẫn các trang. Dùng paths.xxx thay vì gõ tay chuỗi URL ở nhiều nơi.
+
+/** Tham số mở sẵn hộp đặt lịch trên trang chi tiết phòng */
+export const BOOKING_PARAM = 'dat-lich'
+
 export const paths = {
   home: '/',
   search: '/tim-phong',
   room: (id: number | string) => `/phong/${id}`,
+  /** Trang phòng mở sẵn hộp đặt lịch xem phòng */
+  roomBooking: (id: number | string) => `/phong/${id}?${BOOKING_PARAM}=1`,
   login: '/dang-nhap',
   register: '/dang-ky',
   forgotPassword: '/quen-mat-khau',
