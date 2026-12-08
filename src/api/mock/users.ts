@@ -170,6 +170,9 @@ export function mockDeleteAccount(token: string | null, password: string): Promi
       data.deletedUsers.push({ id: user.id, email: user.email, phone: user.phone, deletedAt: new Date().toISOString() })
       delete data.profiles[user.id]
       delete data.payoutAccounts[user.id]
+      // UserRepository.DeactivateRoommateProfileAsync: hồ sơ ở ghép đang bật thì tắt, không còn hiện trong gợi ý
+      const roommate = data.roommateProfiles[user.id]
+      if (roommate?.isActive) Object.assign(roommate, { isActive: false, deactivatedAt: new Date().toISOString() })
       // Thu hồi mọi phiên: dùng lại refresh token cũ thì nhận SESSION_REVOKED như backend
       for (const v of Object.values(data.refreshTokens)) if (v.userId === user.id) v.revoked = true
       for (const [t, v] of Object.entries(data.accessTokens)) if (v.userId === user.id) delete data.accessTokens[t]
