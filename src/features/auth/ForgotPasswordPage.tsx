@@ -80,7 +80,7 @@ export default function ForgotPasswordPage() {
     } catch (error) {
       shakeCard()
       if (error instanceof ApiError && error.code.startsWith('OTP_')) setCodeError(error.message)
-      else if (error instanceof ApiError && (error.code === 'PASSWORD_UNCHANGED' || error.fieldErrors.newPassword)) setPasswordError(error.code === 'PASSWORD_UNCHANGED' ? error.message : error.fieldErrors.newPassword[0])
+      else if (error instanceof ApiError && error.fieldErrors.newPassword) setPasswordError(error.fieldErrors.newPassword[0])
       else setFormError(error instanceof Error ? error.message : String(error))
       setBusy(false)
     }
