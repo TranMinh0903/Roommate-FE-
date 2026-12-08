@@ -849,6 +849,12 @@ export const vi = {
       send: 'Gửi',
       hint: 'Enter để gửi, Shift + Enter để xuống dòng',
       tooLong: 'Tin nhắn tối đa {{max}} ký tự.',
+      tooManyPhotos: 'Mỗi tin gửi tối đa {{max}} ảnh.',
+      attach: 'Đính kèm ảnh (tối đa {{max}})',
+      removePhoto: 'Bỏ ảnh {{n}}',
+      uploading: 'Đang tải ảnh lên…',
+      photos_one: '{{count}} ảnh đính kèm',
+      photos_other: '{{count}} ảnh đính kèm',
     },
     blocked: {
       byMe: 'Bạn đã chặn {{name}}, hai bên không nhắn được cho nhau.',

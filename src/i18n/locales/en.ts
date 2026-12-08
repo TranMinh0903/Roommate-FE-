@@ -845,6 +845,12 @@ export const en: Messages = {
       send: 'Send',
       hint: 'Enter to send, Shift + Enter for a new line',
       tooLong: 'Messages can be up to {{max}} characters.',
+      tooManyPhotos: 'A message can have at most {{max}} photos.',
+      attach: 'Attach photos (up to {{max}})',
+      removePhoto: 'Remove photo {{n}}',
+      uploading: 'Uploading photos…',
+      photos_one: '{{count}} photo attached',
+      photos_other: '{{count}} photos attached',
     },
     blocked: {
       byMe: "You blocked {{name}}, so you can't message each other.",

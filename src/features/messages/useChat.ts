@@ -171,9 +171,9 @@ export function useChat(selectedId: string | null, myId: string) {
   }, [selectedId, lastId, visible, myLastRead, patchConversation])
 
   // ---- Gửi tin ----
-  async function deliver(conversationId: string, key: string, text: string) {
+  async function deliver(conversationId: string, key: string, text: string, imageUrls: string[]) {
     try {
-      const m = await sendMessage(conversationId, text)
+      const m = await sendMessage(conversationId, text, imageUrls)
       setThread((prev) =>
         prev && prev.id === conversationId
           ? { ...prev, messages: mergeMessages(prev.messages, [m]), pending: prev.pending.filter((p) => p.key !== key) }
@@ -194,12 +194,12 @@ export function useChat(selectedId: string | null, myId: string) {
     }
   }
 
-  function send(text: string) {
+  function send(text: string, imageUrls: string[] = []) {
     if (!selectedId) return
     const key = crypto.randomUUID()
-    const item: PendingMessage = { key, content: text, createdAt: new Date().toISOString(), status: 'sending' }
+    const item: PendingMessage = { key, content: text, imageUrls, createdAt: new Date().toISOString(), status: 'sending' }
     setThread((prev) => (prev && prev.id === selectedId ? { ...prev, pending: [...prev.pending, item] } : prev))
-    void deliver(selectedId, key, text)
+    void deliver(selectedId, key, text, imageUrls)
   }
 
   function retry(key: string) {
@@ -207,7 +207,7 @@ export function useChat(selectedId: string | null, myId: string) {
     const item = activeThread?.pending.find((p) => p.key === key)
     if (!item) return
     setThread((prev) => (prev ? { ...prev, pending: prev.pending.map((p) => (p.key === key ? { ...p, status: 'sending', error: undefined } : p)) } : prev))
-    void deliver(selectedId, key, item.content)
+    void deliver(selectedId, key, item.content, item.imageUrls)
   }
 
   function discard(key: string) {

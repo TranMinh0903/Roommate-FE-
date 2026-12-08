@@ -14,6 +14,8 @@ import styles from './MessageList.module.css'
 export type PendingMessage = {
   key: string
   content: string
+  /** Link ảnh đã tải lên Cloudinary, gửi kèm tin */
+  imageUrls: string[]
   createdAt: string
   status: 'sending' | 'failed'
   error?: string
@@ -146,7 +148,14 @@ export function MessageList({ conversation: c, messages, pending, myId, readMark
         {pending.map((p) => (
           <div key={p.key} className={`${styles.row} ${styles.mine}`}>
             <div className={`${styles.bubble} ${p.status === 'failed' ? styles.failed : styles.sendingBubble}`}>
-              <p className={styles.text}>{p.content}</p>
+              {p.imageUrls.length > 0 && (
+                <div className={p.imageUrls.length > 1 ? `${styles.photos} ${styles.photoGrid}` : styles.photos}>
+                  {p.imageUrls.map((url, n) => (
+                    <Photo key={url} src={url} alt={t('messages.photoAlt', { n: n + 1 })} />
+                  ))}
+                </div>
+              )}
+              {p.content && <p className={styles.text}>{p.content}</p>}
             </div>
             {p.status === 'sending' ? (
               <span className={styles.receipt}>{t('messages.sending')}</span>

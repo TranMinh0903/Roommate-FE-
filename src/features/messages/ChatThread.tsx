@@ -24,7 +24,7 @@ type ChatThreadProps = {
   myId: string
   flags: { otherDeleted?: boolean; roommatePending?: boolean }
   onBack: () => void
-  onSend: (text: string) => void
+  onSend: (text: string, imageUrls: string[]) => void
   onRetry: (key: string) => void
   onDiscard: (key: string) => void
   onLoadOlder: () => void

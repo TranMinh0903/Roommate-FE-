@@ -1,9 +1,16 @@
 .composer {
   display: flex;
-  align-items: flex-start;
+  flex-direction: column;
   gap: 10px;
   padding: 12px 16px 14px;
   border-top: 1px solid var(--line);
+}
+
+/* Nút ảnh, ô nhập, nút Gửi trên một hàng; ảnh đã chọn nằm phía trên, thẳng hàng với ô nhập */
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
 }
 
 .field {
@@ -75,6 +82,97 @@
   cursor: default;
 }
 
+/* Nút đính kèm ảnh, cùng cỡ nút Gửi */
+.attach {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background: var(--white);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.attach:hover:not(:disabled) {
+  border-color: var(--ink);
+}
+
+.attach:disabled {
+  color: var(--muted-2);
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* Ảnh đã chọn, nằm trên ô nhập */
+.attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 0 56px;
+  list-style: none;
+}
+
+.thumb {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--primary-soft);
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.thumbFailed {
+  outline: 2px solid var(--danger);
+  outline-offset: -2px;
+}
+
+.thumbProgress {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(14, 18, 34, 0.5);
+  color: var(--white);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.thumbFailed .thumbProgress {
+  background: rgba(180, 35, 53, 0.55);
+}
+
+.thumbRemove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(14, 18, 34, 0.72);
+  color: var(--white);
+  cursor: pointer;
+}
+
+.thumbRemove:hover {
+  background: var(--ink);
+}
+
 .blocked {
   display: flex;
   align-items: center;
@@ -101,6 +199,15 @@
 }
 
 @media (max-width: 600px) {
+  .composer {
+    padding-inline: 12px;
+  }
+  .row {
+    gap: 8px;
+  }
+  .attachments {
+    padding-left: 54px;
+  }
   .hint {
     display: none;
   }
