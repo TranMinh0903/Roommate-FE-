@@ -17,6 +17,8 @@ export const paths = {
   viewed: '/da-xem',
   appointments: '/lich-hen',
   messages: '/tin-nhan',
+  /** Màn Tin nhắn mở sẵn một cuộc trò chuyện */
+  conversation: (id: string) => `/tin-nhan?hoi-thoai=${id}`,
   host: {
     buildings: '/chu-tro/day-tro',
     newListing: '/chu-tro/dang-phong',

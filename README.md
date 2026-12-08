@@ -42,13 +42,13 @@ src/
     catalog.ts      Trường, tiện ích (GET /api/campuses, /api/amenities)
     rooms.ts        Tìm phòng, bản đồ, chi tiết phòng, hiện số, ước tính chi phí, đánh giá, đặt lịch, mở chat
     saved.ts        Tin đã lưu, phòng đã xem
-    appointments.ts Lịch hẹn của người thuê, hủy lịch
+    appointments.ts Lịch hẹn của người thuê; lịch của chủ trọ (lọc theo trạng thái, khoảng ngày), xác nhận, từ chối, hủy lịch
     chat.ts         Hội thoại, tin nhắn, đã xem, chặn
     realtime.ts     Kết nối SignalR /hubs/realtime: tin mới, "đã xem", tự nối lại
     reports.ts      Báo cáo tin phòng, báo cáo cuộc trò chuyện
     users.ts        Hồ sơ (GET/PUT /api/users/me), đổi email bằng mã xác nhận, tài khoản nhận tiền, xóa tài khoản
     uploads.ts      Tải ảnh: xin chữ ký, nén ảnh, gửi thẳng lên Cloudinary (ảnh đại diện, ảnh chat, ảnh phòng)
-    mock/           Dữ liệu giả (tài khoản, phòng, tin đã lưu...), dùng khi chưa nối backend
+    mock/           Dữ liệu giả (tài khoản, phòng, tin đã lưu...), dùng khi chưa nối backend; landlord.ts: phòng nào của chủ trọ mẫu
   auth/             Phiên đăng nhập (session.ts), chặn trang theo vai trò (RequireAuth.tsx)
   i18n/             Song ngữ: index.ts khởi tạo, locales/vi.ts (bản gốc) và locales/en.ts
   components/
@@ -65,6 +65,7 @@ src/
     room/           Chi tiết phòng: ảnh, liên hệ, các khối thông tin, ước tính chi phí, đánh giá, đặt lịch, báo cáo
     saved/          Phòng đã lưu và đã xem; useSavedRooms.ts dùng chung cho mọi nút tim
     appointments/   Lịch hẹn xem phòng của người thuê: thẻ lịch, hộp hủy lịch
+    viewings/       Lịch xem phòng của chủ trọ: thẻ yêu cầu, lịch tuần, thanh chi tiết, hộp từ chối / hủy kèm lý do
     messages/       Tin nhắn: danh sách hội thoại, khung chat, ô soạn tin; useChat.ts giữ trạng thái và nghe realtime
   hooks/            useAsync (gọi API, theo dõi đang tải và lỗi, nhớ kết quả gần đây), useMediaQuery
   lib/              Định dạng tiền, khoảng cách, thời gian theo ngôn ngữ; chữ cho giá trị của backend; kiểm tra ô nhập; giới hạn lấy từ SRS; danh sách ngân hàng VietQR (banks.ts); hiệu ứng chuyển trang (viewTransition.ts)
@@ -108,8 +109,10 @@ Chế độ dữ liệu giả có sẵn tài khoản (mật khẩu đều là `M
 
 | Tài khoản | Vai trò |
 | --- | --- |
-| `sinhvien@roommate.vn` hoặc `0901 234 567` | Người thuê (đã lưu sẵn 6 tin; lần đầu mở Lịch hẹn có sẵn 6 lịch đủ các trạng thái, Tin nhắn có sẵn 2 cuộc trò chuyện) |
-| `chutro@roommate.vn` hoặc `0912 345 678` | Chủ trọ |
+| `sinhvien@roommate.vn` hoặc `0901 234 567` | Người thuê (đã lưu sẵn 6 tin; lần đầu mở Lịch hẹn có sẵn 7 lịch đủ các trạng thái, một lịch đang chờ ở phòng của chủ trọ mẫu; Tin nhắn có sẵn 2 cuộc trò chuyện) |
+| `chutro@roommate.vn` hoặc `0912 345 678` | Chủ trọ (chủ hai dãy "Cô Lan" gần ĐH KHTN, 5 phòng; Lịch xem phòng có sẵn lịch đủ các trạng thái, Tin nhắn có sẵn 2 cuộc trò chuyện) |
+
+Hai tài khoản dùng chung dữ liệu giả: người thuê mẫu đặt lịch hay nhắn tin ở phòng của chủ trọ mẫu thì đăng nhập chủ trọ mẫu sẽ thấy; chủ trọ xác nhận, từ chối thì Lịch hẹn của người thuê đổi theo. Phòng nào của chủ trọ mẫu ghi ở `src/api/mock/landlord.ts` (lấy từ các phòng giả có sẵn, nên tìm kiếm, chi tiết phòng, đặt lịch vẫn khớp).
 
 Dữ liệu giả lưu ở trình duyệt (key `roommate.mock.db`). Muốn làm lại từ đầu: mở Console của trình duyệt (F12) gõ `resetMockDb()` rồi tải lại trang. Xóa thử một tài khoản mẫu thì tài khoản đó không đăng nhập được, email và số điện thoại của nó không đăng ký lại được trong 24 giờ giống backend; `resetMockDb()` trả lại tài khoản mẫu.
 
@@ -162,7 +165,7 @@ Máy chủ ô bản đồ của OpenStreetMap chỉ cho dùng ít (đồ án, ch
 | `/tin-nhan` | Tin nhắn | Đã code, cần đăng nhập (realtime, đã xem, số chưa đọc, chặn, báo cáo). `?hoi-thoai=<id>` mở thẳng một cuộc trò chuyện |
 | `/chu-tro/day-tro` | Dãy trọ của tôi | Có thiết kế, chưa code (chỉ Chủ trọ) |
 | `/chu-tro/dang-phong` | Đăng phòng | Có thiết kế, chưa code (chỉ Chủ trọ) |
-| `/chu-tro/lich-xem` | Lịch xem phòng | Có thiết kế, chưa code (chỉ Chủ trọ) |
+| `/chu-tro/lich-xem` | Lịch xem phòng | Đã code, chỉ Chủ trọ (Cần xác nhận / Sắp tới / Đã qua, lịch tuần, xác nhận, từ chối, hủy kèm lý do, nhắn người thuê). `?loc=sap-toi`, `da-qua` |
 
 ### Tin nhắn
 
@@ -191,6 +194,16 @@ Máy chủ ô bản đồ của OpenStreetMap chỉ cho dùng ít (đồ án, ch
 - Giờ hẹn luôn hiện theo giờ Việt Nam (`Asia/Ho_Chi_Minh`), giống lúc đặt lịch. Logic ở `src/lib/appointments.ts`.
 - Backend đổi trạng thái theo giờ bằng job chạy 5 phút một lần (Chờ xác nhận quá giờ → Hết hạn, Đã xác nhận quá giờ 2 giờ → Đã diễn ra, BR-33). Trong lúc chờ job, FE tự hiện đúng trạng thái theo giờ (`displayStatus`).
 - Link `paths.roomBooking(id)` (`/phong/:id?dat-lich=1`) mở trang phòng với hộp đặt lịch mở sẵn; nút "Đặt lịch khác" ở Lịch hẹn dùng link này.
+
+### Lịch xem phòng (chủ trọ)
+
+- Tải một lần mọi lịch của chủ trọ (`GET /api/landlord/appointments`) rồi chia ba mục và dựng lịch tuần ở máy. Backend còn nhận `status`, `from`, `to` (tối đa 31 ngày), `getLandlordAppointments()` đã hỗ trợ sẵn.
+- Lịch tuần 7:00-21:00 giờ Việt Nam, ô dài một giờ, màu theo trạng thái (vàng viền đứt: chờ xác nhận; tím: đã xác nhận; xám: đã qua, gạch ngang nếu đã hủy hoặc từ chối), vạch đỏ là giờ hiện tại. Lùi tới tuần có lịch cũ nhất, tiến tới tuần của ngày xa nhất đặt được (14 ngày).
+- Bấm thẻ bên trái thì lịch nhảy tới tuần của lịch đó; bấm ô trên lịch thì danh sách chuyển sang mục của lịch đó. Thanh dưới lịch là chi tiết lịch đang chọn.
+- Hai yêu cầu cùng giờ: cùng phòng thì gợi ý dẫn xem chung, khác phòng thì nhắc cân nhắc.
+- Xác nhận ngay không hỏi lại; từ chối (lịch chờ) và hủy (lịch đã xác nhận, trước giờ hẹn) bắt buộc chọn lý do, cả câu tối đa 500 ký tự (BR-33). Lịch đã đổi ở nơi khác hoặc đã quá giờ (`APPOINTMENT_STATUS_INVALID`, `APPOINTMENT_EXPIRED`) thì báo lỗi và tải lại danh sách.
+- Nút nhắn tin chỉ hiện khi đã có cuộc trò chuyện với người thuê đó: backend chỉ cho người thuê mở cuộc trò chuyện (từ trang phòng), chủ trọ không tự mở được.
+- Màn hẹp (dưới 720px): danh sách ở trên; lịch chỉ hiện một ngày, chọn ngày ở dải 7 ngày (chấm xanh là ngày có lịch).
 
 ### Tham số trên URL của trang Tìm kiếm
 

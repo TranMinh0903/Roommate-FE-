@@ -5,14 +5,17 @@ import { ApiError } from '../client'
 import { emitRealtime } from '../realtimeBus'
 import { mockRooms, type MockRoom } from './data'
 import { invalid, simulate } from './delay'
-import { mutate, read, requireRole, SAMPLE_TENANT_ID, userOf, type Db, type MockConversation } from './db'
+import { mutate, read, requireRole, SAMPLE_LANDLORD_ID, SAMPLE_TENANT_ID, SAMPLE_VIEWERS, userOf, type Db, type MockConversation } from './db'
+import { sampleLandlordRooms } from './landlord'
 import { detailOf } from './rooms'
 import { isUploadedImageUrl } from './uploads'
 
 // Bản giả của ChatService (backend): hội thoại hỏi phòng, tin nhắn, đã xem, chặn. Có cùng kiểm tra và mã lỗi như backend.
 // Sự kiện realtime ("message", "read") phát qua emitRealtime (src/api/realtimeBus.ts) thay cho SignalR.
 // Để thử được giao diện realtime: tin đầu tiên người thuê gửi trong một hội thoại, chủ trọ giả "xem" sau 2 giây và
-// trả lời một lần sau 4 giây. Chủ trọ giả không có tài khoản đăng nhập được (chỉ có tên lấy từ tin phòng).
+// trả lời một lần sau 4 giây. Chủ trọ giả không có tài khoản đăng nhập được (chỉ có tên lấy từ tin phòng); phòng của chủ trọ mẫu
+// chutro@roommate.vn thì không tự trả lời, vì đó là tài khoản thật: đăng nhập chủ trọ mẫu để trả lời.
+// Chủ trọ mẫu có sẵn hai hội thoại với người thuê giả (SAMPLE_VIEWERS) có lịch xem phòng, để nút nhắn tin ở Lịch xem phòng dùng được.
 
 const MINUTE = 60_000
 
@@ -73,6 +76,7 @@ function prepare(data: Db) {
     data.messages.push({ id: nextMessageId(data), conversationId: c.id, senderId: null, type: 'RoomCard', content: room.title, imageUrls: [], createdAt })
     return [{ id: c.id, type: 'RoomInquiry', roomId: room.id, userAId: c.tenantId, userBId: landlordOf(room).id, userALastReadId: null, userBLastReadId: null, createdAt, lastMessageAt: createdAt } satisfies MockConversation]
   })
+  seedLandlord(data)
   if (data.chatSeeded) return
   data.chatSeeded = true
   if (!data.users.some((u) => u.id === SAMPLE_TENANT_ID) || data.conversations.some((c) => c.userAId === SAMPLE_TENANT_ID)) return
@@ -101,6 +105,32 @@ function prepare(data: Db) {
   addText(data, b, landlordB, 'Cổng khóa vân tay nên về trễ cũng được nha.', at(38))
 }
 
+/** Hội thoại mẫu của chủ trọ mẫu với hai người thuê giả đang có lịch xem phòng (src/api/mock/appointments.ts) */
+function seedLandlord(data: Db) {
+  if (data.landlordChatSeeded) return
+  data.landlordChatSeeded = true
+  if (!data.users.some((u) => u.id === SAMPLE_LANDLORD_ID) || sampleLandlordRooms.length < 3) return
+  if (data.conversations.some((c) => c.userBId === SAMPLE_LANDLORD_ID && SAMPLE_VIEWERS.some((v) => v.id === c.userAId))) return
+
+  const now = Date.now()
+  const at = (minutesAgo: number) => now - minutesAgo * MINUTE
+  const landlord = SAMPLE_LANDLORD_ID
+
+  // Quốc Bảo hỏi chỗ để xe rồi đặt lịch; tin cuối chủ trọ chưa đọc
+  const bao = SAMPLE_VIEWERS[0].id
+  const a = newConversation(data, sampleLandlordRooms[1], bao, at(15 * 60))
+  addText(data, a, bao, 'Chị ơi phòng này còn trống không ạ? Em với bạn có 2 xe máy.', at(15 * 60 - 1))
+  addText(data, a, landlord, 'Còn em nhé. Xe để trong nhà, cổng khóa vân tay. Em đặt lịch trong app rồi qua xem.', at(14 * 60 + 30))
+  addText(data, a, bao, 'Dạ em vừa đặt lịch xem lúc 18:30 rồi ạ, chị xác nhận giúp em nha.', at(14 * 60))
+
+  // Ngọc Trâm đã được xác nhận lịch; đã đọc hết
+  const tram = SAMPLE_VIEWERS[3].id
+  const b = newConversation(data, sampleLandlordRooms[2], tram, at(52 * 60))
+  addText(data, b, tram, 'Chị cho em hỏi tiền điện nước tính thế nào ạ?', at(52 * 60 - 1))
+  const last = addText(data, b, landlord, 'Điện nước tính đúng bảng giá ghi trong tin phòng em nhé. Chị xác nhận lịch rồi, hẹn em sáng hôm đó.', at(40 * 60))
+  b.userALastReadId = last.id
+}
+
 function isParticipant(c: MockConversation, userId: string) {
   return c.userAId === userId || c.userBId === userId
 }
@@ -120,6 +150,8 @@ function personOf(data: Db, c: MockConversation, userId: string): PersonSummary 
   if (user) return { id: user.id, fullName: user.fullName, avatarUrl: null }
   // Người dùng đã xóa tài khoản (BR-08): tên thành "Deleted user", ảnh ẩn
   if (data.deletedUsers.some((u) => u.id === userId)) return { id: userId, fullName: 'Deleted user', avatarUrl: null }
+  const viewer = SAMPLE_VIEWERS.find((v) => v.id === userId)
+  if (viewer) return viewer
   const room = roomOf(c.roomId)
   return room ? landlordOf(room) : { id: userId, fullName: 'Deleted user', avatarUrl: null }
 }
@@ -223,7 +255,8 @@ export function mockSendMessage(id: string, token: string | null, content: strin
       const c = findConversation(data, id, user.id)
       const otherId = c.userAId === user.id ? c.userBId : c.userAId
       if (isBlocked(data, otherId, user.id)) throw new ApiError(403, 'BLOCKED_BY_USER')
-      const firstFromTenant = user.id === c.userAId && !c.autoReplied && !isBlocked(data, user.id, otherId)
+      // Chủ trọ là tài khoản đăng nhập được (chủ trọ mẫu) thì không trả lời thay
+      const firstFromTenant = user.id === c.userAId && !c.autoReplied && !isBlocked(data, user.id, otherId) && !data.users.some((u) => u.id === c.userBId)
       if (firstFromTenant) c.autoReplied = true
       return { message: addText(data, c, user.id, text, Date.now(), images), conversation: { ...c }, firstFromTenant }
     })
