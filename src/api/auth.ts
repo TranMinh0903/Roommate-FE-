@@ -1,4 +1,4 @@
-import type { AuthResponse, OtpSent, RegisterInput } from '@/types/auth'
+import type { AuthResponse, ExternalLoginInput, OtpSent, RegisterInput, SocialProvider } from '@/types/auth'
 import { currentAccessToken, request, USE_MOCK } from './client'
 import * as mock from './mock/auth'
 
@@ -7,6 +7,10 @@ import * as mock from './mock/auth'
 //   POST /api/auth/register/resend-otp      { email }                                               → OtpSent
 //   POST /api/auth/register/verify-otp      { email, code }                                         → AuthResponse (đăng nhập luôn)
 //   POST /api/auth/login                    { account, password }  account: email hoặc số điện thoại → AuthResponse
+//   POST /api/auth/google                   { token, role?, phone?, acceptTerms }  token: ID token của Google → AuthResponse
+//   POST /api/auth/facebook                 { token, role?, phone?, acceptTerms }  token: access token của Facebook → AuthResponse
+//        (FR-AUTH-10) Lần đầu chưa có tài khoản: 400 REGISTRATION_REQUIRED, hỏi vai trò, số điện thoại, đồng ý điều khoản rồi gửi lại
+//        cùng token. Email trùng tài khoản đã xác minh thì gắn vào tài khoản đó. Backend chưa cấu hình: 503 EXTERNAL_LOGIN_NOT_CONFIGURED
 //   POST /api/auth/refresh                  { refreshToken }       → AuthResponse (refresh token mới, token cũ hết dùng được)
 //   POST /api/auth/logout                   { refreshToken }
 //   POST /api/auth/logout-all               (cần đăng nhập)        đăng xuất mọi thiết bị
@@ -33,6 +37,13 @@ export function verifyRegisterOtp(email: string, code: string): Promise<AuthResp
 export function login(account: string, password: string): Promise<AuthResponse> {
   if (USE_MOCK) return mock.mockLogin(account, password)
   return request<AuthResponse>('/auth/login', { method: 'POST', json: { account, password }, auth: false })
+}
+
+/** Đăng nhập (hoặc tạo tài khoản lần đầu) bằng token lấy từ Google Identity Services hay Facebook SDK */
+export function externalLogin(provider: SocialProvider, input: ExternalLoginInput): Promise<AuthResponse> {
+  if (USE_MOCK) return mock.mockExternalLogin(provider, input)
+  const path = provider === 'Google' ? '/auth/google' : '/auth/facebook'
+  return request<AuthResponse>(path, { method: 'POST', json: input, auth: false })
 }
 
 /** Chỉ src/auth/session.ts gọi hàm này (có khóa để nhiều tab không cùng đổi một refresh token) */

@@ -106,3 +106,17 @@ export interface PayoutAccount {
 
 /** PUT /api/users/me/payout-account (PayoutAccountRequest): backend bỏ khoảng trắng, dấu chấm, gạch trong số tài khoản và chuẩn hóa tên */
 export type PayoutAccountInput = PayoutAccount
+
+/** Đăng nhập bằng tài khoản ngoài (FR-AUTH-10). Tên khớp ExternalLoginProvider của backend */
+export type SocialProvider = 'Google' | 'Facebook'
+
+/**
+ * ExternalLoginRequest: Google gửi ID token, Facebook gửi access token lấy từ SDK.
+ * Lần đầu chưa có tài khoản: gửi lại cùng token kèm role, phone (bắt buộc với Chủ trọ) và acceptTerms = true.
+ */
+export interface ExternalLoginInput {
+  token: string
+  role?: RegisterRole | null
+  phone?: string | null
+  acceptTerms: boolean
+}

@@ -1,8 +1,9 @@
-import type { AuthResponse, OtpSent, RegisterInput } from '@/types/auth'
-import { isEmail, isStrongPassword, normalizePhone } from '@/lib/validate'
+import type { AuthResponse, ExternalLoginInput, OtpSent, RegisterInput, RegisterRole, SocialProvider } from '@/types/auth'
+import { collapseSpaces, isEmail, isStrongPassword, normalizePhone } from '@/lib/validate'
 import { ApiError } from '../client'
 import { invalid, simulate } from './delay'
-import { isRecentlyDeleted, issueTokens, MOCK_OTP, mutate, OTP_RESEND_SECONDS, OTP_VALID_SECONDS, userOf, type MockUser } from './db'
+import { isRecentlyDeleted, issueTokens, MOCK_OTP, mutate, OTP_RESEND_SECONDS, OTP_VALID_SECONDS, userOf, type Db, type MockUser } from './db'
+import { readMockProviderToken, type MockExternalIdentity } from './social'
 
 // Bản giả của AuthController.cs: cùng mã lỗi, cùng thứ tự kiểm tra để giao diện đi đúng các nhánh lỗi.
 // Mã OTP luôn là 123456. Đọc src/api/mock/db.ts để biết tài khoản mẫu.
@@ -144,6 +145,76 @@ export function mockLogin(account: string, password: string): Promise<AuthRespon
     if (outcome instanceof ApiError) throw outcome
     return outcome
   }, 500)
+}
+
+/**
+ * AuthService.ExternalLoginAsync (FR-AUTH-10). Đã gắn mã Google/Facebook thì đăng nhập luôn. Chưa gắn: chỉ dùng email đã xác minh;
+ * email trùng tài khoản đã xác minh thì gắn vào tài khoản đó (không cần vai trò); chưa có thì tạo tài khoản mới (cần vai trò,
+ * số điện thoại nếu là Chủ trọ, đồng ý điều khoản). Đăng nhập xong thì xóa đếm sai mật khẩu như backend (ResetLoginAttemptsAsync).
+ */
+export function mockExternalLogin(provider: SocialProvider, input: ExternalLoginInput): Promise<AuthResponse> {
+  return simulate(
+    () =>
+      mutate((data) => {
+        const token = input.token?.trim() ?? ''
+        if (!token || input.token.length > 8192) throw invalid({ token: ['The sign-in token is required.'] })
+        const identity = readMockProviderToken(provider, token)
+        if (!identity) throw new ApiError(401, 'INVALID_EXTERNAL_TOKEN')
+        const key = provider === 'Google' ? 'googleId' : 'facebookId'
+
+        let user = data.users.find((u) => u[key] === identity.providerUserId)
+        if (!user) {
+          if (identity.email === null) throw new ApiError(400, 'EXTERNAL_EMAIL_REQUIRED')
+          if (!identity.emailVerified) throw new ApiError(400, 'EXTERNAL_EMAIL_NOT_VERIFIED')
+          const existing = data.users.find((u) => u.email === identity.email)
+          if (existing?.isVerified) {
+            if (existing[key]) throw new ApiError(409, 'EXTERNAL_ACCOUNT_CONFLICT')
+            existing[key] = identity.providerUserId
+            user = existing
+          } else {
+            user = createExternalUser(data, identity, existing, input)
+          }
+        }
+
+        user.failedLogins = 0
+        user.loginLockedUntil = undefined
+        return { message: 'Signed in successfully.', ...issueTokens(data, user) }
+      }),
+    500,
+  )
+}
+
+/** AuthService.CreateExternalUserAsync: tài khoản đã xác minh, mật khẩu ngẫu nhiên không ai biết; bản đăng ký chưa xác minh trùng email bị thay */
+function createExternalUser(data: Db, identity: MockExternalIdentity, pending: MockUser | undefined, input: ExternalLoginInput): MockUser {
+  const errors: Record<string, string[]> = {}
+  const rawRole = input.role?.trim().toLowerCase()
+  const role: RegisterRole | null = rawRole === 'tenant' ? 'Tenant' : rawRole === 'landlord' ? 'Landlord' : null
+  if (!role) errors.role = ["Role must be either 'Tenant' or 'Landlord'."]
+  let phone: string | null = null
+  if (input.phone?.trim()) {
+    phone = normalizePhone(input.phone)
+    if (!phone) errors.phone = ['Phone number must be a valid Vietnamese mobile number (10 digits starting with 03, 05, 07, 08 or 09).']
+  } else if (role === 'Landlord') errors.phone = ['Phone number is required for landlords.']
+  if (!input.acceptTerms) errors.acceptTerms = ['You must accept the Terms of Service and Privacy Policy.']
+  if (Object.keys(errors).length) throw role ? invalid(errors) : new ApiError(400, 'REGISTRATION_REQUIRED', errors)
+
+  if (phone && data.users.some((u) => u.phone === phone && u.id !== pending?.id)) throw new ApiError(409, 'PHONE_ALREADY_REGISTERED')
+
+  const email = identity.email!
+  const name = collapseSpaces(identity.fullName)
+  const user: MockUser = {
+    id: pending?.id ?? crypto.randomUUID(),
+    role: role!,
+    email,
+    fullName: name.length > 0 && name.length <= 100 ? name : email.split('@')[0],
+    phone,
+    isVerified: true,
+    password: crypto.randomUUID(),
+    createdAt: new Date().toISOString(),
+    [identity.provider === 'Google' ? 'googleId' : 'facebookId']: identity.providerUserId,
+  }
+  data.users = data.users.filter((u) => u.email !== email).concat(user)
+  return user
 }
 
 export function mockRefresh(refreshToken: string): Promise<AuthResponse> {
