@@ -715,8 +715,8 @@ export const vi = {
     otp: {
       title: 'Nhập mã xác minh',
       sentTo: 'Mình đã gửi mã 6 số tới',
-      validFor_one: 'Mã có hiệu lực trong {{count}} phút.',
-      validFor_other: 'Mã có hiệu lực trong {{count}} phút.',
+      validIn: 'Mã còn hiệu lực {{time}}.',
+      expired: 'Mã đã hết hạn, bạn bấm Gửi lại mã để nhận mã mới.',
       label: 'Mã xác minh 6 số',
       verify: 'Xác minh và kích hoạt',
       verifying: 'Đang xác minh…',

@@ -2,7 +2,7 @@ import type { AuthResponse, OtpSent, RegisterInput } from '@/types/auth'
 import { isEmail, isStrongPassword, normalizePhone } from '@/lib/validate'
 import { ApiError } from '../client'
 import { invalid, simulate } from './delay'
-import { issueTokens, MOCK_OTP, mutate, OTP_MINUTES, OTP_RESEND_SECONDS, userOf, type MockUser } from './db'
+import { issueTokens, MOCK_OTP, mutate, OTP_RESEND_SECONDS, OTP_VALID_SECONDS, userOf, type MockUser } from './db'
 
 // Bản giả của AuthController.cs: cùng mã lỗi, cùng thứ tự kiểm tra để giao diện đi đúng các nhánh lỗi.
 // Mã OTP luôn là 123456. Đọc src/api/mock/db.ts để biết tài khoản mẫu.
@@ -25,7 +25,7 @@ function sendOtp(tickets: { email: string; expiresAt: string; resendAt: string; 
   if (existing && existing.sends >= MAX_SENDS) throw new ApiError(429, 'EMAIL_LOCKED')
   const ticket = {
     email,
-    expiresAt: later(OTP_MINUTES * 60_000),
+    expiresAt: later(OTP_VALID_SECONDS * 1000),
     resendAt: later(OTP_RESEND_SECONDS * 1000),
     sends: (existing?.sends ?? 0) + 1,
     attempts: 0,
@@ -167,7 +167,7 @@ export function mockForgotPassword(account: string): Promise<OtpSent> {
       const user = findByAccount(data.users, account)
       // Backend không cho biết tài khoản có tồn tại hay không (chống dò email)
       if (!user) {
-        const fake = later(OTP_MINUTES * 60_000)
+        const fake = later(OTP_VALID_SECONDS * 1000)
         return { message: 'Verification code sent.', email: account.includes('@') ? account.trim().toLowerCase() : 'em•••@•••', expiresAt: fake, resendAvailableAt: later(OTP_RESEND_SECONDS * 1000), sendsRemaining: 4 }
       }
       const sent = sendOtp(data.resetOtps, user.email)

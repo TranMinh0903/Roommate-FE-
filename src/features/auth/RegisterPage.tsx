@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom'
 import { Navigate, useSearchParams } from 'react-router-dom'
 import { Link } from '@/components/nav/AppLink'
 import { useTranslation } from 'react-i18next'
+import type { OtpSent } from '@/types/auth'
 import type { RegisterRole, User } from '@/types/auth'
 import { paths } from '@/routes'
 import { register, resendRegisterOtp, verifyRegisterOtp } from '@/api/auth'
@@ -16,7 +17,7 @@ import { Icon } from '@/components/ui/Icon'
 import { AuthLayout } from './AuthLayout'
 import { SCENE_PHOTOS } from './scenes'
 import { runCardTransition, shakeCard } from '@/lib/viewTransition'
-import { formatSeconds, useCountdown, withMinutes, type SentCode } from './useCountdown'
+import { formatSeconds, useCountdown } from './useCountdown'
 import { SuccessMark } from './SuccessMark'
 import styles from './Auth.module.css'
 
@@ -44,18 +45,20 @@ export default function RegisterPage() {
   const [formError, setFormError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  const [sent, setSent] = useState<SentCode | null>(null)
+  const [sent, setSent] = useState<OtpSent | null>(null)
   const [code, setCode] = useState('')
   const [codeError, setCodeError] = useState<string | null>(null)
   const [created, setCreated] = useState<User | null>(null)
   const resendIn = useCountdown(sent?.resendAvailableAt ?? null)
+  // Mã OTP chỉ sống 60 giây (Otp.ValiditySeconds ở backend): đếm ngược theo expiresAt, hết hạn thì nhắc gửi lại
+  const validIn = useCountdown(sent?.expiresAt ?? null)
 
   // Đến từ trang đăng nhập (tài khoản chưa xác minh): gửi mã mới một lần
   const autoSent = useRef(false)
   useEffect(() => {
     if (!verifyEmail || autoSent.current) return
     autoSent.current = true
-    resendRegisterOtp(verifyEmail).then((r) => setSent(withMinutes(r)), (error: unknown) => setCodeError(error instanceof Error ? error.message : String(error)))
+    resendRegisterOtp(verifyEmail).then((r) => setSent(r), (error: unknown) => setCodeError(error instanceof Error ? error.message : String(error)))
   }, [verifyEmail])
 
   // Đã đăng nhập mà mở trang đăng ký (không phải vừa kích hoạt xong): về trang của mình
@@ -105,7 +108,7 @@ export default function RegisterPage() {
         phone: phone.trim() ? normalizePhone(phone) : null,
         acceptTerms: accept,
       })
-      setSent(withMinutes(result))
+      setSent(result)
       setCode('')
       setCodeError(null)
       go('otp')
@@ -154,7 +157,7 @@ export default function RegisterPage() {
     setBusy(true)
     setCodeError(null)
     try {
-      setSent(withMinutes(await resendRegisterOtp(email.trim())))
+      setSent(await resendRegisterOtp(email.trim()))
       setCode('')
     } catch (error) {
       setCodeError(error instanceof Error ? error.message : String(error))
@@ -162,8 +165,6 @@ export default function RegisterPage() {
       setBusy(false)
     }
   }
-
-  const expiresMinutes = sent?.validMinutes ?? 5
 
   return (
     <AuthLayout title={t('auth.register.title')} scene={(created?.role ?? role) === 'Landlord' ? 'landlord' : 'tenant'}>
@@ -296,7 +297,7 @@ export default function RegisterPage() {
           <div className={styles.head}>
             <h1 className={styles.h1}>{t('auth.otp.title')}</h1>
             <p className={styles.sub}>
-              {t('auth.otp.sentTo')} <b>{maskEmail(sent?.email ?? email)}</b>. {t('auth.otp.validFor', { count: expiresMinutes })}
+              {t('auth.otp.sentTo')} <b>{maskEmail(sent?.email ?? email)}</b>. {sent && (validIn > 0 ? t('auth.otp.validIn', { time: formatSeconds(validIn) }) : t('auth.otp.expired'))}
             </p>
           </div>
           <OtpField label={t('auth.otp.label')} value={code} onChange={setCode} error={codeError} autoFocus />

@@ -20,7 +20,8 @@ export const MOCK_OTP = '123456'
 
 const ACCESS_MINUTES = 15
 const REFRESH_DAYS = 30
-export const OTP_MINUTES = 5
+/** Otp.ValiditySeconds của backend: mã sống 60 giây */
+export const OTP_VALID_SECONDS = 60
 export const OTP_RESEND_SECONDS = 60
 
 export type MockUser = User & { password: string; createdAt: string }

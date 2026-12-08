@@ -711,8 +711,8 @@ export const en: Messages = {
     otp: {
       title: 'Enter verification code',
       sentTo: 'We sent a 6-digit code to',
-      validFor_one: 'It is valid for {{count}} minute.',
-      validFor_other: 'It is valid for {{count}} minutes.',
+      validIn: 'The code is valid for {{time}}.',
+      expired: 'The code has expired. Tap Resend code to get a new one.',
       label: '6-digit verification code',
       verify: 'Verify and activate',
       verifying: 'Verifying…',
