@@ -74,7 +74,7 @@ export interface Profile {
   dateOfBirth: string | null
   /** Chỉ Người thuê */
   campus: CampusSummary | null
-  /** Chủ trọ đã khai báo tài khoản nhận tiền chưa (FR-AUTH-07) */
+  /** Đã khai báo tài khoản nhận tiền chưa (FR-AUTH-07; mọi vai trò, bắt buộc với Chủ trọ trước khi gửi hóa đơn) */
   hasPayoutAccount: boolean
   createdAt: string
 }
