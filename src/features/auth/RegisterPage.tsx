@@ -10,7 +10,7 @@ import { register, resendRegisterOtp, verifyRegisterOtp } from '@/api/auth'
 import { ApiError, USE_MOCK } from '@/api/client'
 import { homeFor, safeNext } from '@/auth/redirect'
 import { startSession, useUser } from '@/auth/session'
-import { isEmail, isStrongPassword, maskEmail, normalizePhone } from '@/lib/validate'
+import { collapseSpaces, isEmail, isStrongPassword, maskEmail, normalizePhone } from '@/lib/validate'
 import { OtpField, PasswordField, TextField } from '@/components/form/Field'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
@@ -80,8 +80,10 @@ export default function RegisterPage() {
 
   function validateInfo(): InfoErrors {
     const found: InfoErrors = {}
-    if (!fullName.trim()) found.fullName = t('auth.errors.nameRequired')
-    else if (fullName.trim().length > 100) found.fullName = t('auth.errors.nameTooLong')
+    // Backend gộp các khoảng trắng liền nhau trước khi đếm độ dài (AuthValidator.CollapseSpaces)
+    const name = collapseSpaces(fullName)
+    if (!name) found.fullName = t('auth.errors.nameRequired')
+    else if (name.length > 100) found.fullName = t('auth.errors.nameTooLong')
     if (!email.trim()) found.email = t('auth.errors.emailRequired')
     else if (!isEmail(email)) found.email = t('auth.errors.emailInvalid')
     if (!phone.trim()) {
@@ -104,7 +106,7 @@ export default function RegisterPage() {
         role,
         email: email.trim(),
         password,
-        fullName: fullName.trim(),
+        fullName: collapseSpaces(fullName),
         phone: phone.trim() ? normalizePhone(phone) : null,
         acceptTerms: accept,
       })
