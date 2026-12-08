@@ -7,22 +7,25 @@ import { mockRooms, type MockRoom } from './data'
 import { invalid, simulate } from './delay'
 import { mutate, read, requireRole, SAMPLE_LANDLORD_ID, SAMPLE_TENANT_ID, SAMPLE_VIEWERS, userOf, type Db, type MockConversation } from './db'
 import { sampleLandlordRooms } from './landlord'
+import { isSampleRoommate, SAMPLE_ROOMMATE_REPLY } from './roommateSeed'
 import { detailOf } from './rooms'
 import { isUploadedImageUrl } from './uploads'
 
-// Bản giả của ChatService (backend): hội thoại hỏi phòng, tin nhắn, đã xem, chặn. Có cùng kiểm tra và mã lỗi như backend.
+// Bản giả của ChatService (backend): hội thoại hỏi phòng, hội thoại ở ghép, tin nhắn, đã xem, chặn. Có cùng kiểm tra và mã lỗi như backend.
 // Sự kiện realtime ("message", "read") phát qua emitRealtime (src/api/realtimeBus.ts) thay cho SignalR.
-// Để thử được giao diện realtime: tin đầu tiên người thuê gửi trong một hội thoại, chủ trọ giả "xem" sau 2 giây và
-// trả lời một lần sau 4 giây. Chủ trọ giả không có tài khoản đăng nhập được (chỉ có tên lấy từ tin phòng); phòng của chủ trọ mẫu
+// Để thử được giao diện realtime: tin đầu tiên người thuê gửi trong một hội thoại, chủ trọ giả (hoặc bạn ở ghép mẫu) "xem" sau
+// 2 giây và trả lời một lần sau 4 giây. Chủ trọ giả không có tài khoản đăng nhập được (chỉ có tên lấy từ tin phòng); phòng của chủ trọ mẫu
 // chutro@roommate.vn thì không tự trả lời, vì đó là tài khoản thật: đăng nhập chủ trọ mẫu để trả lời.
 // Chủ trọ mẫu có sẵn hai hội thoại với người thuê giả (SAMPLE_VIEWERS) có lịch xem phòng, để nút nhắn tin ở Lịch xem phòng dùng được.
+// Lời mời ở ghép chưa được chấp nhận (src/api/mock/roommates.ts) không phải cuộc chat: không hiện trong danh sách, mở thì 404,
+// gửi tin thì 403 ROOMMATE_NOT_ACCEPTED (BR-45).
 
 const MINUTE = 60_000
 
 type OldConversation = { id: string; roomId: string; tenantId: string }
 
-function roomOf(roomId: string): MockRoom | undefined {
-  return mockRooms.find((r) => r.id === roomId)
+function roomOf(roomId: string | null): MockRoom | undefined {
+  return roomId ? mockRooms.find((r) => r.id === roomId) : undefined
 }
 
 function landlordOf(room: MockRoom): PersonSummary {
@@ -30,7 +33,7 @@ function landlordOf(room: MockRoom): PersonSummary {
   return { id, fullName, avatarUrl: null }
 }
 
-function nextMessageId(data: Db): number {
+export function nextMessageId(data: Db): number {
   return data.messages.reduce((max, m) => Math.max(max, m.id), 1000) + 1
 }
 
@@ -53,7 +56,7 @@ function newConversation(data: Db, room: MockRoom, tenantId: string, at: number)
   return conversation
 }
 
-function addText(data: Db, c: MockConversation, senderId: string, content: string | null, at: number, imageUrls: string[] = []): ChatMessage {
+export function addText(data: Db, c: MockConversation, senderId: string, content: string | null, at: number, imageUrls: string[] = []): ChatMessage {
   // ChatService: tin chỉ có ảnh là type Image, có chữ là Text
   const type = content === null ? 'Image' : 'Text'
   const message: ChatMessage = { id: nextMessageId(data), conversationId: c.id, senderId, type, content, imageUrls, createdAt: new Date(at).toISOString() }
@@ -79,7 +82,7 @@ function prepare(data: Db) {
   seedLandlord(data)
   if (data.chatSeeded) return
   data.chatSeeded = true
-  if (!data.users.some((u) => u.id === SAMPLE_TENANT_ID) || data.conversations.some((c) => c.userAId === SAMPLE_TENANT_ID)) return
+  if (!data.users.some((u) => u.id === SAMPLE_TENANT_ID) || data.conversations.some((c) => c.type === 'RoomInquiry' && c.userAId === SAMPLE_TENANT_ID)) return
 
   const now = Date.now()
   const at = (minutesAgo: number) => now - minutesAgo * MINUTE
@@ -135,9 +138,15 @@ function isParticipant(c: MockConversation, userId: string) {
   return c.userAId === userId || c.userBId === userId
 }
 
-function findConversation(data: Db, id: string, userId: string): MockConversation {
+/** Lời mời ở ghép chưa được chấp nhận chưa phải cuộc chat (BR-45) */
+function isUnacceptedRoommate(c: MockConversation) {
+  return c.type === 'Roommate' && c.requestStatus !== 'Accepted'
+}
+
+/** Hội thoại mình tham gia; lời mời ở ghép chưa chấp nhận coi như không có, trừ khi gửi tin (để trả 403 rõ ràng) */
+function findConversation(data: Db, id: string, userId: string, includeUnacceptedRoommate = false): MockConversation {
   const c = data.conversations.find((x) => x.id === id)
-  if (!c || !isParticipant(c, userId)) throw new ApiError(404, 'CONVERSATION_NOT_FOUND')
+  if (!c || !isParticipant(c, userId) || (!includeUnacceptedRoommate && isUnacceptedRoommate(c))) throw new ApiError(404, 'CONVERSATION_NOT_FOUND')
   return c
 }
 
@@ -145,18 +154,19 @@ function isBlocked(data: Db, blockerId: string, blockedId: string) {
   return data.blocks.some((b) => b.blockerId === blockerId && b.blockedId === blockedId)
 }
 
-function personOf(data: Db, c: MockConversation, userId: string): PersonSummary {
+/** Người có tài khoản lấy từ users (kèm ảnh đại diện); chủ trọ giả lấy theo phòng của hội thoại */
+function personOf(data: Db, c: MockConversation | undefined, userId: string): PersonSummary {
   const user = data.users.find((u) => u.id === userId)
-  if (user) return { id: user.id, fullName: user.fullName, avatarUrl: null }
+  if (user) return { id: user.id, fullName: user.fullName, avatarUrl: data.profiles[user.id]?.avatarUrl ?? null }
   // Người dùng đã xóa tài khoản (BR-08): tên thành "Deleted user", ảnh ẩn
   if (data.deletedUsers.some((u) => u.id === userId)) return { id: userId, fullName: 'Deleted user', avatarUrl: null }
   const viewer = SAMPLE_VIEWERS.find((v) => v.id === userId)
   if (viewer) return viewer
-  const room = roomOf(c.roomId)
+  const room = roomOf(c?.roomId ?? null)
   return room ? landlordOf(room) : { id: userId, fullName: 'Deleted user', avatarUrl: null }
 }
 
-function roomCard(roomId: string): ChatRoomCard | null {
+function roomCard(roomId: string | null): ChatRoomCard | null {
   const room = roomOf(roomId)
   if (!room) return null
   return { id: room.id, title: room.title, coverImageUrl: room.coverImageUrl, monthlyRent: room.monthlyRent, status: room.status, isAvailable: room.status !== 'Hidden' }
@@ -205,7 +215,7 @@ export function mockConversations(token: string | null): Promise<Conversation[]>
     return mutate((data) => {
       prepare(data)
       return data.conversations
-        .filter((c) => isParticipant(c, user.id))
+        .filter((c) => isParticipant(c, user.id) && !isUnacceptedRoommate(c))
         .sort((a, b) => Date.parse(b.lastMessageAt) - Date.parse(a.lastMessageAt))
         .map((c) => toConversation(data, c, user.id))
     })
@@ -251,35 +261,42 @@ export function mockSendMessage(id: string, token: string | null, content: strin
       errors.imageUrls = ['Each photo must be an https URL to a JPG, PNG or WEBP file.']
     if (!text && images.length === 0) errors.content = ['Write a message or attach a photo.']
     if (Object.keys(errors).length) throw invalid(errors)
-    const { message, conversation, firstFromTenant } = mutate((data) => {
-      const c = findConversation(data, id, user.id)
+    const { message, conversation, otherId, autoReply } = mutate((data) => {
+      const c = findConversation(data, id, user.id, true)
+      // BR-45: hai người chỉ chat được sau khi lời mời ở ghép được chấp nhận
+      if (isUnacceptedRoommate(c)) throw new ApiError(403, 'ROOMMATE_NOT_ACCEPTED')
       const otherId = c.userAId === user.id ? c.userBId : c.userAId
       if (isBlocked(data, otherId, user.id)) throw new ApiError(403, 'BLOCKED_BY_USER')
-      // Chủ trọ là tài khoản đăng nhập được (chủ trọ mẫu) thì không trả lời thay
-      const firstFromTenant = user.id === c.userAId && !c.autoReplied && !isBlocked(data, user.id, otherId) && !data.users.some((u) => u.id === c.userBId)
-      if (firstFromTenant) c.autoReplied = true
-      return { message: addText(data, c, user.id, text, Date.now(), images), conversation: { ...c }, firstFromTenant }
+      // Bên kia là chủ trọ giả (hỏi phòng; chủ trọ mẫu là tài khoản thật nên không trả lời thay) hoặc bạn ở ghép mẫu: tự trả lời một lần
+      const bot = c.type === 'RoomInquiry' ? user.id === c.userAId && !data.users.some((u) => u.id === c.userBId) : isSampleRoommate(otherId)
+      const autoReply = bot && !c.autoReplied && !isBlocked(data, user.id, otherId)
+      if (autoReply) c.autoReplied = true
+      return { message: addText(data, c, user.id, text, Date.now(), images), conversation: { ...c }, otherId, autoReply }
     })
     emitRealtime('message', message)
-    if (firstFromTenant) simulateLandlord(conversation, message)
+    if (autoReply) simulateReply(conversation, otherId, message)
     return message
   }, 300)
 }
 
-/** Chủ trọ giả xem tin rồi trả lời một lần, để thấy "Đã xem" và tin đến theo thời gian thực */
-function simulateLandlord(c: MockConversation, message: ChatMessage) {
+/** Bên kia (chủ trọ giả, bạn ở ghép mẫu) xem tin rồi trả lời một lần, để thấy "Đã xem" và tin đến theo thời gian thực */
+function simulateReply(c: MockConversation, otherId: string, message: ChatMessage) {
+  const otherIsA = c.userAId === otherId
   window.setTimeout(() => {
     mutate((data) => {
       const live = data.conversations.find((x) => x.id === c.id)
-      if (live) live.userBLastReadId = Math.max(live.userBLastReadId ?? 0, message.id)
+      if (!live) return
+      if (otherIsA) live.userALastReadId = Math.max(live.userALastReadId ?? 0, message.id)
+      else live.userBLastReadId = Math.max(live.userBLastReadId ?? 0, message.id)
     })
-    emitRealtime('read', { conversationId: c.id, userId: c.userBId, lastReadMessageId: message.id })
+    emitRealtime('read', { conversationId: c.id, userId: otherId, lastReadMessageId: message.id })
   }, 2000)
   window.setTimeout(() => {
     const reply = mutate((data) => {
       const live = data.conversations.find((x) => x.id === c.id)
-      if (!live || isBlocked(data, live.userAId, live.userBId)) return null
-      return addText(data, live, live.userBId, 'Chào bạn, mình nhận được tin rồi nhé. Bạn muốn qua xem phòng hôm nào?', Date.now())
+      if (!live || isBlocked(data, live.userAId, live.userBId) || isBlocked(data, live.userBId, live.userAId)) return null
+      const text = c.type === 'Roommate' ? SAMPLE_ROOMMATE_REPLY : 'Chào bạn, mình nhận được tin rồi nhé. Bạn muốn qua xem phòng hôm nào?'
+      return addText(data, live, otherId, text, Date.now())
     })
     if (reply) emitRealtime('message', reply)
   }, 4000)
@@ -329,7 +346,7 @@ export function mockBlocks(token: string | null): Promise<BlockedUser[]> {
         .filter((b) => b.blockerId === user.id)
         .map((b) => {
           const c = data.conversations.find((x) => isParticipant(x, b.blockedId))
-          const person = c ? personOf(data, c, b.blockedId) : { id: b.blockedId, fullName: 'Deleted user', avatarUrl: null }
+          const person = personOf(data, c, b.blockedId)
           return { user: person, blockedAt: b.at }
         }),
     )

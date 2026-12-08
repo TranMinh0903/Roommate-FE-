@@ -10,7 +10,7 @@ const COLUMNS = [
     links: [
       ['search', paths.search],
       ['map', `${paths.search}?che-do=ban-do`],
-      ['roommates', '/o-ghep'],
+      ['roommates', paths.roommates],
       ['saved', paths.saved],
     ],
   },

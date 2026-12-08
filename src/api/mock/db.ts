@@ -1,6 +1,7 @@
 import type { PayoutAccount, ProfileGender, User } from '@/types/auth'
 import type { ChatMessage } from '@/types/chat'
 import type { Appointment, PersonSummary } from '@/types/roomDetail'
+import type { GuestFrequency, PreferredGender, RoommateRequestStatus, SleepSchedule } from '@/types/roommate'
 import { ApiError } from '../client'
 import { APPOINTMENT_LIFECYCLE, DELETED_ACCOUNT_REUSE_HOURS } from '@/lib/rules'
 import { mockRooms } from './data'
@@ -54,19 +55,58 @@ export type MockUser = User & {
 
 type OtpTicket = { email: string; expiresAt: string; resendAt: string; sends: number; attempts: number }
 
-/** Hội thoại hỏi phòng giả: userA là người thuê, userB là chủ trọ của phòng (src/api/mock/chat.ts) */
+/**
+ * Hội thoại giả (src/api/mock/chat.ts). RoomInquiry: userA là người thuê, userB là chủ trọ của phòng.
+ * Roommate: lời mời ở ghép (src/api/mock/roommates.ts), userA là người mời, userB là người nhận; chỉ thành cuộc chat khi
+ * requestStatus = Accepted (BR-45).
+ */
 export type MockConversation = {
   id: string
-  type: 'RoomInquiry'
-  roomId: string
+  type: 'RoomInquiry' | 'Roommate'
+  /** null với hội thoại ở ghép */
+  roomId: string | null
   userAId: string
   userBId: string
   userALastReadId: number | null
   userBLastReadId: number | null
   createdAt: string
   lastMessageAt: string
-  /** Chủ trọ giả đã tự trả lời một lần chưa */
+  /** Bên kia (chủ trọ giả, bạn ở ghép mẫu) đã tự trả lời một lần chưa */
   autoReplied?: boolean
+  requestStatus?: RoommateRequestStatus
+  requestMessage?: string | null
+  requestExpiresAt?: string
+  respondedAt?: string | null
+}
+
+/** Hồ sơ ở ghép giả (bảng roommate_profiles), theo id người dùng */
+export type MockRoommateProfile = {
+  userId: string
+  isActive: boolean
+  /** Bị tạm ẩn do báo cáo (BR-36) */
+  suspendedAt: string | null
+  campusId: string | null
+  provinceCode: string
+  preferredWardIds: number[]
+  budgetMin: number
+  budgetMax: number
+  /** "2026-12-20" */
+  moveInDate: string
+  preferredGender: PreferredGender
+  sleepSchedule: SleepSchedule
+  cleanliness: number
+  noiseTolerance: number
+  smokes: boolean
+  hasPet: boolean
+  acceptsPet: boolean
+  guestFrequency: GuestFrequency
+  bio: string | null
+  hasRoom: boolean
+  roomId: string | null
+  tenancyId: string | null
+  deactivatedAt: string | null
+  createdAt: string
+  updatedAt: string
 }
 
 export type Db = {
@@ -103,6 +143,14 @@ export type Db = {
    * giống vậy (đăng nhập báo sai tài khoản, token hết dùng được), chỉ giữ email, số điện thoại để chặn đăng ký lại 24 giờ.
    */
   deletedUsers: { id: string; email: string; phone: string | null; deletedAt: string }[]
+  /** Hồ sơ ở ghép theo id người dùng (src/api/mock/roommates.ts) */
+  roommateProfiles: Record<string, MockRoommateProfile>
+  /** Ai ẩn hồ sơ ở ghép của ai (user_blocks kind = HideRoommate) */
+  roommateHidden: { hiderId: string; targetId: string; at: string }[]
+  /** Đã thêm những người thuê mẫu có hồ sơ ở ghép chưa */
+  roommatesSeeded?: boolean
+  /** Người đã nhận lời mời mẫu (sau lần đầu tạo hồ sơ) */
+  roommateInvitesSeeded?: string[]
 }
 
 const KEY = 'roommate.mock.db'
@@ -152,6 +200,8 @@ function seed(): Db {
     emailChangeOtps: [],
     payoutAccounts: {},
     deletedUsers: [],
+    roommateProfiles: {},
+    roommateHidden: [],
   }
 }
 

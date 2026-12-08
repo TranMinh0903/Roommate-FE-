@@ -1,0 +1,95 @@
+/* ---- Ảnh đại diện ---- */
+.photo {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--gradient-brand-diag);
+  color: var(--white);
+  font-weight: 600;
+  object-fit: cover;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.9);
+}
+
+.sm {
+  width: 40px;
+  height: 40px;
+  font-size: 14px;
+}
+
+.md {
+  width: 60px;
+  height: 60px;
+  font-size: 20px;
+}
+
+.lg {
+  width: 88px;
+  height: 88px;
+  font-size: 28px;
+}
+
+/* ---- Vòng điểm ---- */
+.ring {
+  --ring-color: var(--primary);
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, var(--white) calc(100% - 6px), transparent calc(100% - 5px)),
+    conic-gradient(var(--ring-color) calc(var(--score) * 1%), rgba(14, 18, 34, 0.08) 0);
+  color: var(--ink);
+}
+
+.ring_md {
+  width: 58px;
+  height: 58px;
+}
+
+.ring_lg {
+  width: 96px;
+  height: 96px;
+  background:
+    radial-gradient(closest-side, var(--white) calc(100% - 9px), transparent calc(100% - 8px)),
+    conic-gradient(var(--ring-color) calc(var(--score) * 1%), rgba(14, 18, 34, 0.08) 0);
+}
+
+.high {
+  --ring-color: var(--success);
+}
+
+.low {
+  --ring-color: #c9792b;
+}
+
+.ringValue {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.ringValue small {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.ring_lg .ringValue {
+  font-size: 26px;
+}
+
+.ring_lg .ringValue small {
+  font-size: 14px;
+}
+
+.ringText {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}

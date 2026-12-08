@@ -90,6 +90,21 @@ export interface Campus {
   isHidden: boolean
 }
 
+/** Tỉnh/thành phố (ProvinceResponse, GET /api/locations/provinces) */
+export interface Province {
+  code: string
+  name: string
+  kind: 'City' | 'Province'
+}
+
+/** Xã/phường của một tỉnh (WardResponse, GET /api/locations/provinces/{code}/wards), chỉ những xã/phường còn dùng */
+export interface Ward {
+  id: number
+  code: string
+  name: string
+  kind: 'Ward' | 'Commune' | 'SpecialZone'
+}
+
 /** Tiện ích (AmenityResponse). `name` là tiếng Anh, tên tiếng Việt lấy theo `code` ở src/lib/labels.ts */
 export interface Amenity {
   id: number

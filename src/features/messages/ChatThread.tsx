@@ -4,7 +4,9 @@ import type { ChatMessage, Conversation } from '@/types/chat'
 import { paths } from '@/routes'
 import { ApiError } from '@/api/client'
 import { useRealtimeStatus } from '@/api/realtime'
+import { useUser } from '@/auth/session'
 import { Link } from '@/components/nav/AppLink'
+import { useAppNavigate } from '@/components/nav/useAppNavigate'
 import { conversationTitle, isDeletedUser, personName } from '@/lib/chat'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
@@ -14,6 +16,10 @@ import { BlockDialog, ReportChatDialog } from './ChatDialogs'
 import { Composer } from './Composer'
 import { MessageList, type PendingMessage } from './MessageList'
 import styles from './ChatThread.module.css'
+
+/** Lời mời ở ghép (hộp đã nhận) và hồ sơ ở ghép của một người, trên màn Tìm bạn ở ghép */
+const ROOMMATE_INVITATIONS = `${paths.roommates}?muc=loi-moi`
+const roommateProfile = (userId: string) => `${paths.roommates}?nguoi=${userId}`
 
 type ChatThreadProps = {
   conversation: Conversation | null
@@ -35,6 +41,8 @@ type ChatThreadProps = {
 export function ChatThread(props: ChatThreadProps) {
   const { conversation: c, data, error, onReload, myId, flags, onBack } = props
   const { t } = useTranslation()
+  const user = useUser()
+  const navigate = useAppNavigate()
   const status = useRealtimeStatus()
   const [menuOpen, setMenuOpen] = useState(false)
   const [blocking, setBlocking] = useState(false)
@@ -66,6 +74,12 @@ export function ChatThread(props: ChatThreadProps) {
           <Button size="sm" variant="outline" onClick={onReload}>
             {t('common.retry')}
           </Button>
+          {/* Lời mời ở ghép chưa được chấp nhận chưa phải cuộc chat (BR-45): backend trả 404, lời mời nằm ở màn Tìm bạn ở ghép */}
+          {user?.role === 'Tenant' && error instanceof ApiError && error.code === 'CONVERSATION_NOT_FOUND' && (
+            <Button size="sm" variant="ghost" to={ROOMMATE_INVITATIONS} iconRight="arrow">
+              {t('messages.roommate.invitations')}
+            </Button>
+          )}
         </div>
       </section>
     )
@@ -91,7 +105,10 @@ export function ChatThread(props: ChatThreadProps) {
     blockedAction = { label: t('messages.menu.unblock'), onClick: () => void toggleBlock(false) }
   } else if (c.blockedMe) blockedText = t('messages.blocked.me')
   else if (otherDeleted && !household) blockedText = t('messages.blocked.deleted')
-  else if (flags.roommatePending) blockedText = t('messages.blocked.roommate')
+  else if (flags.roommatePending) {
+    blockedText = t('messages.blocked.roommate')
+    blockedAction = { label: t('messages.roommate.invitations'), onClick: () => navigate(ROOMMATE_INVITATIONS) }
+  }
 
   async function toggleBlock(block: boolean) {
     if (!other) return
@@ -116,6 +133,8 @@ export function ChatThread(props: ChatThreadProps) {
       )
     ) : household ? (
       <span>{t('messages.members', { count: c.household?.members.length ?? 0 })}</span>
+    ) : other && !otherDeleted ? (
+      <Link to={roommateProfile(other.id)}>{t('messages.roommate.profile')}</Link>
     ) : (
       <span>{t('messages.type.Roommate')}</span>
     )
@@ -141,6 +160,11 @@ export function ChatThread(props: ChatThreadProps) {
               {c.room?.isAvailable && (
                 <Link to={paths.room(c.room.id)} role="menuitem" className={styles.menuItem}>
                   <Icon name="home" size={16} /> {t('messages.menu.viewRoom')}
+                </Link>
+              )}
+              {c.type === 'Roommate' && other && !otherDeleted && (
+                <Link to={roommateProfile(other.id)} role="menuitem" className={styles.menuItem}>
+                  <Icon name="users" size={16} /> {t('messages.roommate.profile')}
                 </Link>
               )}
               {canBlock && (

@@ -37,3 +37,8 @@ export function reportRoom(roomId: string, reason: ReportReason, description: st
 export function reportConversation(conversationId: string, reason: ReportReason, description: string | null): Promise<void> {
   return report('Conversation', conversationId, reason, description)
 }
+
+/** Báo cáo hồ sơ ở ghép (FR-RM-07): targetId là id người dùng chủ hồ sơ. 5 người khác nhau báo cáo thì hồ sơ tạm ẩn (BR-36) */
+export function reportRoommateProfile(userId: string, reason: ReportReason, description: string | null): Promise<void> {
+  return report('RoommateProfile', userId, reason, description)
+}

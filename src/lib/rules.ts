@@ -71,3 +71,27 @@ export const PAYOUT = { bankNameMax: 100, accountNumberMin: 6, accountNumberMax:
 
 /** Xóa tài khoản (BR-08, OtpSettings.DeletedAccountReuseHours): email và số điện thoại của tài khoản đã xóa đăng ký lại được sau 24 giờ */
 export const DELETED_ACCOUNT_REUSE_HOURS = 24
+
+/**
+ * Tìm bạn ở ghép (BR-40, BR-41, BR-44; RoommateValidator.cs, RoommateService.cs):
+ * ngân sách 500.000 - 20.000.000 đ, giá "từ" không lớn hơn giá "đến"; tối đa 5 xã/phường; giới thiệu tối đa 1.000 ký tự;
+ * lời nhắn kèm lời mời tối đa 500 ký tự; tối đa 10 lời mời đang chờ do mình gửi; lời mời hết hạn sau 7 ngày;
+ * bị từ chối thì 30 ngày sau mới mời lại cùng người đó; hồ sơ không cập nhật 60 ngày thì tự tắt, báo trước 3 ngày.
+ * Gợi ý 20 người mỗi trang (RoommateService.PageSize).
+ */
+export const ROOMMATE = {
+  budgetMin: 500_000,
+  budgetMax: 20_000_000,
+  wardsMax: 5,
+  bioMax: 1000,
+  messageMax: 500,
+  maxPendingSent: 10,
+  invitationDays: 7,
+  reinviteDays: 30,
+  deactivateDays: 60,
+  remindDays: 3,
+  pageSize: 20,
+  /** Thang mức sạch sẽ, mức chịu ồn */
+  scaleMin: 1,
+  scaleMax: 5,
+} as const

@@ -60,6 +60,7 @@ const router = createBrowserRouter([
           { path: paths.saved, lazy: page(() => import('./features/saved/SavedPage').then((m) => ({ default: () => <m.default kind="saved" /> }))) },
           { path: paths.viewed, lazy: page(() => import('./features/saved/SavedPage').then((m) => ({ default: () => <m.default kind="viewed" /> }))) },
           { path: paths.appointments, lazy: page(() => import('./features/appointments/AppointmentsPage')) },
+          { path: paths.roommates, lazy: page(() => import('./features/roommates/RoommatesPage')) },
         ],
       },
 
@@ -74,7 +75,6 @@ const router = createBrowserRouter([
       },
 
       // Trang nội dung chưa làm
-      { path: '/o-ghep', element: placeholder('roommates') },
       { path: '/cam-nang', element: placeholder('guide') },
       { path: '/dieu-khoan', element: placeholder('terms') },
       { path: '/quyen-rieng-tu', element: placeholder('privacy') },
