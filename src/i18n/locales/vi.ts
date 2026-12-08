@@ -684,6 +684,7 @@ export const vi = {
       register: 'Đăng ký',
       welcome: 'Chào {{name}}!',
       expired: 'Phiên đăng nhập đã hết. Bạn đăng nhập lại để tiếp tục nhé.',
+      revoked: 'Phiên đăng nhập đã bị thu hồi, có thể do mật khẩu vừa được đổi trên thiết bị khác. Bạn đăng nhập lại nhé.',
       needLogin: 'Bạn đăng nhập để tiếp tục, xong sẽ quay lại đúng trang đang xem.',
       loggedOutAll: 'Đã đăng xuất trên mọi thiết bị.',
       resetDone: 'Đã đặt lại mật khẩu. Các thiết bị khác đã được đăng xuất, bạn đăng nhập bằng mật khẩu mới nhé.',

@@ -679,6 +679,7 @@ export const en: Messages = {
       noAccount: "Don't have an account?",
       register: 'Sign up',
       welcome: 'Hi {{name}}!',
+      revoked: 'Your session was revoked, possibly because the password was changed on another device. Please sign in again.',
       expired: 'Your session has ended. Please log in again to continue.',
       needLogin: "Log in to continue; we'll bring you back to the page you were on.",
       loggedOutAll: 'You are logged out on all devices.',

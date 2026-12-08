@@ -7,7 +7,7 @@ import { paths } from '@/routes'
 import { login } from '@/api/auth'
 import { ApiError, USE_MOCK } from '@/api/client'
 import { homeFor, safeNext } from '@/auth/redirect'
-import { clearEndReason, peekEndReason, startSession, useUser } from '@/auth/session'
+import { clearEndReason, peekEndDetail, peekEndReason, startSession, useUser } from '@/auth/session'
 import { isAccount } from '@/lib/validate'
 import { PasswordField, TextField } from '@/components/form/Field'
 import { Button } from '@/components/ui/Button'
@@ -18,7 +18,7 @@ import { AuthLayout } from './AuthLayout'
 import styles from './Auth.module.css'
 
 /** Câu báo cho người vừa bị đưa về trang đăng nhập (đọc một lần khi mở trang) */
-type Notice = { tone: 'ok' | 'info'; text: string }
+type Notice = { tone: 'ok' | 'info' | 'bad'; text: string }
 
 export default function LoginPage() {
   const { t } = useTranslation()
@@ -37,6 +37,11 @@ export default function LoginPage() {
     if ((location.state as { reset?: boolean } | null)?.reset) return { tone: 'ok', text: t('auth.login.resetDone') }
     const reason = peekEndReason()
     if (reason === 'expired') return { tone: 'info', text: t('auth.login.expired') }
+    if (reason === 'revoked') return { tone: 'info', text: t('auth.login.revoked') }
+    if (reason === 'locked') {
+      const detail = peekEndDetail()
+      return { tone: 'bad', text: detail ? t('errors.accountLockedReason', { reason: detail }) : t('errors.code.ACCOUNT_LOCKED') }
+    }
     if (reason === 'logout-all') return { tone: 'ok', text: t('auth.login.loggedOutAll') }
     if (next) return { tone: 'info', text: t('auth.login.needLogin') }
     return null
@@ -85,7 +90,7 @@ export default function LoginPage() {
           <p className={styles.sub}>{t('auth.login.sub')}</p>
         </div>
         {notice && (
-          <div className={`${styles.note} ${styles[notice.tone]}`} role="status">
+          <div className={`${styles.note} ${styles[notice.tone]}`} role={notice.tone === 'bad' ? 'alert' : 'status'}>
             <Icon name={notice.tone === 'ok' ? 'check' : 'info'} size={16} strokeWidth={2.2} />
             {notice.text}
           </div>

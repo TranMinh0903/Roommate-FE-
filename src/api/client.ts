@@ -74,7 +74,7 @@ export function getDeviceId(): string {
 type AuthHooks = {
   /** Access token còn hạn (tự làm mới nếu sắp hết), null khi chưa đăng nhập */
   getAccessToken: () => Promise<string | null>
-  /** Làm mới vì `failedToken` bị backend từ chối; trả token mới hoặc null nếu phiên đã hết */
+  /** Làm mới vì `failedToken` bị backend từ chối; trả token mới, null nếu phiên đã hết, ném lỗi nếu mất mạng */
   refresh: (failedToken: string) => Promise<string | null>
 }
 
