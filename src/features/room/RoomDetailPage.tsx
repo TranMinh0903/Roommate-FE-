@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useLocation, useParams } from 'react-router-dom'
+import { useLocation, useParams, useSearchParams } from 'react-router-dom'
 import { Link } from '@/components/nav/AppLink'
 import { useAppNavigate } from '@/components/nav/useAppNavigate'
 import { useTranslation } from 'react-i18next'
-import { paths } from '@/routes'
+import { BOOKING_PARAM, paths } from '@/routes'
 import { getCampuses } from '@/api/catalog'
 import { ApiError } from '@/api/client'
 import { getRoomDetail, startConversation } from '@/api/rooms'
@@ -53,6 +53,7 @@ export default function RoomDetailPage() {
   const campuses = useAsync(() => getCampuses(), [], 'campuses')
   const [booking, setBooking] = useState(false)
   const [reporting, setReporting] = useState(false)
+  const [params, setParams] = useSearchParams()
   const room = detail.data
   // Mở từ thẻ phòng: có sẵn ảnh bìa, tên, giá để hiện ngay trong lúc tải chi tiết (và để ảnh bay vào đúng chỗ)
   const preview = (location.state as { preview?: RoomSummary } | null)?.preview
@@ -60,6 +61,27 @@ export default function RoomDetailPage() {
   useEffect(() => {
     if (room) document.title = `${room.title} · RoomMate`
   }, [room])
+
+  // Mở từ nút "Đặt lịch khác" ở trang Lịch hẹn (paths.roomBooking): người thuê thấy hộp đặt lịch mở sẵn, đóng thì bỏ tham số
+  // khỏi URL. Khách thì đăng nhập trước rồi quay lại đúng link này. Chủ trọ, Admin không đặt lịch được nên không mở gì.
+  const bookingLink = params.get(BOOKING_PARAM) === '1'
+  const bookingOpen = booking || (bookingLink && user?.role === 'Tenant')
+  useEffect(() => {
+    if (bookingLink && room && !user) navigate(loginPath(location.pathname + location.search), { replace: true })
+  }, [bookingLink, room, user, navigate, location.pathname, location.search])
+
+  function closeBooking() {
+    setBooking(false)
+    if (!bookingLink) return
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        next.delete(BOOKING_PARAM)
+        return next
+      },
+      { replace: true },
+    )
+  }
 
   // Backend biết chắc tin này đã lưu hay chưa (có thể vừa lưu ở máy khác)
   useEffect(() => {
@@ -188,7 +210,7 @@ export default function RoomDetailPage() {
             <SimilarRooms room={roomSorted} />
 
             <MobileBar room={roomSorted} onBook={() => setBooking(true)} />
-            {user?.role === 'Tenant' && <BookingDialog room={roomSorted} open={booking} onClose={() => setBooking(false)} />}
+            {user?.role === 'Tenant' && <BookingDialog room={roomSorted} open={bookingOpen} onClose={closeBooking} />}
             {user && <ReportDialog roomId={roomSorted.id} open={reporting} onClose={() => setReporting(false)} />}
           </>
         )}

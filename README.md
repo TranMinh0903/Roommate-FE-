@@ -42,6 +42,7 @@ src/
     catalog.ts      Trường, tiện ích (GET /api/campuses, /api/amenities)
     rooms.ts        Tìm phòng, bản đồ, chi tiết phòng, hiện số, ước tính chi phí, đánh giá, đặt lịch, mở chat
     saved.ts        Tin đã lưu, phòng đã xem
+    appointments.ts Lịch hẹn của người thuê, hủy lịch
     reports.ts      Báo cáo tin
     mock/           Dữ liệu giả (tài khoản, phòng, tin đã lưu...), dùng khi chưa nối backend
   auth/             Phiên đăng nhập (session.ts), chặn trang theo vai trò (RequireAuth.tsx)
@@ -59,6 +60,7 @@ src/
     account/        Tài khoản: đổi mật khẩu, thanh tab của khu tài khoản
     room/           Chi tiết phòng: ảnh, liên hệ, các khối thông tin, ước tính chi phí, đánh giá, đặt lịch, báo cáo
     saved/          Phòng đã lưu và đã xem; useSavedRooms.ts dùng chung cho mọi nút tim
+    appointments/   Lịch hẹn xem phòng của người thuê: thẻ lịch, hộp hủy lịch
   hooks/            useAsync (gọi API, theo dõi đang tải và lỗi, nhớ kết quả gần đây), useMediaQuery
   lib/              Định dạng tiền, khoảng cách, thời gian theo ngôn ngữ; chữ cho giá trị của backend; kiểm tra ô nhập; giới hạn lấy từ SRS; hiệu ứng chuyển trang (viewTransition.ts)
   pages/            Trang giữ chỗ cho màn chưa code, trang 404
@@ -101,7 +103,7 @@ Chế độ dữ liệu giả có sẵn tài khoản (mật khẩu đều là `M
 
 | Tài khoản | Vai trò |
 | --- | --- |
-| `sinhvien@roommate.vn` hoặc `0901 234 567` | Người thuê (đã lưu sẵn 6 tin) |
+| `sinhvien@roommate.vn` hoặc `0901 234 567` | Người thuê (đã lưu sẵn 6 tin; lần đầu mở Lịch hẹn có sẵn 6 lịch đủ các trạng thái) |
 | `chutro@roommate.vn` hoặc `0912 345 678` | Chủ trọ |
 
 Dữ liệu giả lưu ở trình duyệt (key `roommate.mock.db`). Muốn làm lại từ đầu: mở Console của trình duyệt (F12) gõ `resetMockDb()` rồi tải lại trang.
@@ -151,11 +153,17 @@ Máy chủ ô bản đồ của OpenStreetMap chỉ cho dùng ít (đồ án, ch
 | `/tai-khoan/doi-mat-khau` | Tài khoản, đổi mật khẩu | Đã code, cần đăng nhập |
 | `/da-luu` | Phòng đã lưu | Đã code, chỉ Người thuê |
 | `/da-xem` | Phòng đã xem | Đã code, chỉ Người thuê |
-| `/lich-hen` | Lịch hẹn xem phòng | Có thiết kế, chưa code (chỉ Người thuê) |
+| `/lich-hen` | Lịch hẹn xem phòng | Đã code, chỉ Người thuê (lọc theo trạng thái, hủy lịch kèm lý do, nhắn chủ trọ, đặt lịch khác). `?loc=sap-toi`, `da-ket-thuc`, `cho-xac-nhan`, `da-xac-nhan`, `da-dien-ra`, `bi-tu-choi`, `da-huy`, `het-han` |
 | `/tin-nhan` | Tin nhắn | Có thiết kế, chưa code (cần đăng nhập) |
 | `/chu-tro/day-tro` | Dãy trọ của tôi | Có thiết kế, chưa code (chỉ Chủ trọ) |
 | `/chu-tro/dang-phong` | Đăng phòng | Có thiết kế, chưa code (chỉ Chủ trọ) |
 | `/chu-tro/lich-xem` | Lịch xem phòng | Có thiết kế, chưa code (chỉ Chủ trọ) |
+
+### Lịch hẹn xem phòng
+
+- Giờ hẹn luôn hiện theo giờ Việt Nam (`Asia/Ho_Chi_Minh`), giống lúc đặt lịch. Logic ở `src/lib/appointments.ts`.
+- Backend đổi trạng thái theo giờ bằng job chạy 5 phút một lần (Chờ xác nhận quá giờ → Hết hạn, Đã xác nhận quá giờ 2 giờ → Đã diễn ra, BR-33). Trong lúc chờ job, FE tự hiện đúng trạng thái theo giờ (`displayStatus`).
+- Link `paths.roomBooking(id)` (`/phong/:id?dat-lich=1`) mở trang phòng với hộp đặt lịch mở sẵn; nút "Đặt lịch khác" ở Lịch hẹn dùng link này.
 
 ### Tham số trên URL của trang Tìm kiếm
 

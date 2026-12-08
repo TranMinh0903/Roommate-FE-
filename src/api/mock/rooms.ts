@@ -4,7 +4,7 @@ import { APPOINTMENT, COST, REVIEW_PAGE_SIZE, SAVED_MAX, VIEWED_MAX } from '@/li
 import { ApiError } from '../client'
 import { amenities, campuses, mockRooms, type MockRoom } from './data'
 import { invalid, simulate } from './delay'
-import { mutate, read, requireRole, userOf } from './db'
+import { mutate, read, requireRole, settleAppointments, userOf } from './db'
 import { toCard, travelTo } from './search'
 
 // Bản giả của trang chi tiết phòng, đánh giá, ước tính chi phí, lưu tin, lịch hẹn (RoomSearchService.cs, ReviewService.cs...).
@@ -275,6 +275,8 @@ export function mockCreateAppointment(roomId: string, token: string | null, sche
     if (vnHour < 7 || vnHour > 21) throw invalid({ scheduledAt: ['Viewings are between 7:00 and 21:00 (Vietnam time).'] })
     if (note && note.length > APPOINTMENT.noteMax) throw invalid({ note: ['Note must not exceed 500 characters.'] })
     return mutate((data) => {
+      // Lịch chờ đã quá giờ không còn tính là đang chờ (backend: AppointmentStatusJob)
+      settleAppointments(data)
       const mine = data.appointments.filter((a) => a.tenant.id === user.id && (a.status === 'Pending' || a.status === 'Confirmed'))
       if (mine.some((a) => a.roomId === roomId)) throw new ApiError(409, 'APPOINTMENT_EXISTS')
       if (mine.filter((a) => a.status === 'Pending').length >= 5) throw new ApiError(409, 'TOO_MANY_PENDING_APPOINTMENTS')

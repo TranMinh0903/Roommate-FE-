@@ -1,6 +1,7 @@
 import type { User } from '@/types/auth'
 import type { Appointment } from '@/types/roomDetail'
 import { ApiError } from '../client'
+import { APPOINTMENT_LIFECYCLE } from '@/lib/rules'
 import { mockRooms } from './data'
 
 // "Cơ sở dữ liệu" của chế độ dữ liệu giả: tài khoản, phiên đăng nhập, tin đã lưu, phòng đã xem, lịch hẹn.
@@ -23,7 +24,7 @@ export type MockUser = User & { password: string; createdAt: string }
 
 type OtpTicket = { email: string; expiresAt: string; resendAt: string; sends: number; attempts: number }
 
-type Db = {
+export type Db = {
   users: MockUser[]
   /** Đăng ký chưa xác minh: tài khoản nằm trong users với isVerified = false */
   registerOtps: OtpTicket[]
@@ -32,6 +33,8 @@ type Db = {
   refreshTokens: Record<string, { userId: string; expiresAt: string; revoked?: boolean }>
   saved: Record<string, { roomId: string; at: string }[]>
   viewed: Record<string, { roomId: string; at: string }[]>
+  /** Đã thêm lịch hẹn mẫu cho người thuê mẫu chưa (src/api/mock/appointments.ts) */
+  appointmentsSeeded?: boolean
   appointments: Appointment[]
   conversations: { id: string; roomId: string; tenantId: string }[]
 }
@@ -154,4 +157,22 @@ export function requireRole(token: string | null, ...roles: MockUser['role'][]):
   const user = userOf(token)
   if (!roles.includes(user.role)) throw new ApiError(403, 'FORBIDDEN')
   return user
+}
+
+// ---- Lịch hẹn ----
+
+/**
+ * Đổi trạng thái lịch hẹn theo giờ như AppointmentStatusJob của backend (BR-33): lịch Chờ xác nhận tới giờ hẹn mà chưa
+ * được xác nhận thành Hết hạn; lịch Đã xác nhận thành Đã diễn ra sau giờ hẹn 2 giờ. Gọi trong mutate() trước khi đọc lịch.
+ */
+export function settleAppointments(data: Db, now = Date.now()) {
+  const completeAfter = APPOINTMENT_LIFECYCLE.completeAfterHours * 3_600_000
+  for (const a of data.appointments) {
+    const at = Date.parse(a.scheduledAt)
+    const next = a.status === 'Pending' && at <= now ? 'Expired' : a.status === 'Confirmed' && at <= now - completeAfter ? 'Completed' : null
+    if (next) {
+      a.status = next
+      a.updatedAt = new Date(now).toISOString()
+    }
+  }
 }
