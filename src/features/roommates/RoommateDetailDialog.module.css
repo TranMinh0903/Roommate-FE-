@@ -303,8 +303,16 @@
 }
 
 @media (max-width: 560px) {
+  /* Ảnh và vòng điểm một hàng, trường và ngày cập nhật xuống dưới */
   .hero {
     flex-wrap: wrap;
+  }
+  .heroText {
+    flex-basis: 100%;
+    order: 3;
+  }
+  .hero > :last-child {
+    margin-left: auto;
   }
   .facts {
     grid-template-columns: minmax(0, 1fr);

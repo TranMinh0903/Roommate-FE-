@@ -182,6 +182,9 @@
     align-items: center;
     justify-content: space-between;
   }
+  .footnote span {
+    flex: 1 1 220px;
+  }
   .actions {
     flex: 1;
     flex-direction: row;
