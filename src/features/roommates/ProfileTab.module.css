@@ -1,0 +1,368 @@
+.wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.h2 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.sub {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* ---- Trạng thái bật/tắt ---- */
+.status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 22px;
+  border-radius: var(--radius-lg);
+}
+
+.statusText p {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.switch {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: rgba(14, 18, 34, 0.18);
+  cursor: pointer;
+  transition: background 0.18s;
+}
+
+.switch span {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: 0 2px 6px rgba(14, 18, 34, 0.2);
+  transition: transform 0.18s;
+}
+
+.switchOn {
+  background: var(--success);
+}
+
+.switchOn span {
+  transform: translateX(22px);
+}
+
+.switch:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+.switch:focus-visible {
+  outline: 3px solid rgba(62, 71, 196, 0.4);
+  outline-offset: 2px;
+}
+
+/* ---- Form ---- */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 26px;
+  border-radius: var(--radius-lg);
+}
+
+.formError {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--danger-bg);
+  color: #8f1d2c;
+  font-size: 14px;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  margin: 0;
+  padding: 22px 0 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  float: left;
+  width: 100%;
+  margin-bottom: 2px;
+  padding: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.legend + * {
+  clear: both;
+}
+
+.legend svg {
+  color: var(--primary);
+}
+
+.hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.grid3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.unit {
+  padding-right: 14px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* ---- Xã/phường ---- */
+.wards {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  outline: 0;
+}
+
+.wardsHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.count {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.chosen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 10px 6px 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--white);
+  font: 500 14px/20px var(--font-sans);
+  cursor: pointer;
+}
+
+.chip:hover {
+  background: var(--ink-hover);
+}
+
+.wardList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-height: 196px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.error {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--danger);
+}
+
+.wards[data-invalid='true'] .wardList {
+  border-radius: 14px;
+  box-shadow: 0 0 0 2px rgba(180, 35, 53, 0.35);
+}
+
+/* ---- Thói quen ---- */
+.inline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+
+.inlineLabel {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.optional {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.scaleWrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.scale {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.step {
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgba(14, 18, 34, 0.08);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.7);
+  font: 600 14px/1 var(--font-sans);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.step:hover {
+  background: var(--white);
+}
+
+.stepOn,
+.stepOn:hover {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--white);
+}
+
+.scaleEnds {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ---- Giới thiệu ---- */
+.bioField {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--white);
+  font: 400 15px/22px var(--font-sans);
+  color: var(--ink);
+  resize: vertical;
+}
+
+.textarea:focus {
+  border-color: var(--primary);
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(62, 71, 196, 0.14);
+}
+
+.textarea[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.counter {
+  align-self: flex-end;
+  font-size: 12px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.over {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.privacy {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.privacy svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--success);
+}
+
+.submit {
+  display: flex;
+  justify-content: flex-end;
+}
+
+@media (max-width: 760px) {
+  .grid3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .grid3 > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 560px) {
+  .form {
+    padding: 18px;
+  }
+  .status {
+    padding: 16px;
+  }
+  .grid2,
+  .grid3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .inline {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .submit > * {
+    flex: 1;
+  }
+}
