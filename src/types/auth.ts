@@ -91,3 +91,18 @@ export interface UpdateProfileInput {
   dateOfBirth: string | null
   campusId: string | null
 }
+
+/**
+ * Tài khoản nhận tiền (PayoutAccountResponse, FR-AUTH-07): để sinh mã VietQR trên hóa đơn (Chủ trọ) và khi chia tiền
+ * (Người thuê). Số tài khoản chỉ còn chữ số; tên chủ tài khoản đã thành chữ in hoa không dấu.
+ */
+export interface PayoutAccount {
+  /** Mã BIN 6 số của ngân hàng theo VietQR, ví dụ "970436" */
+  bankBin: string
+  bankName: string
+  accountNumber: string
+  accountName: string
+}
+
+/** PUT /api/users/me/payout-account (PayoutAccountRequest): backend bỏ khoảng trắng, dấu chấm, gạch trong số tài khoản và chuẩn hóa tên */
+export type PayoutAccountInput = PayoutAccount
