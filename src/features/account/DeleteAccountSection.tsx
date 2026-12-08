@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { paths } from '@/routes'
 import { ApiError } from '@/api/client'
@@ -32,6 +32,15 @@ export function DeleteAccountSection() {
   const [formError, setFormError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const hours = { hours: DELETED_ACCOUNT_REUSE_HOURS }
+  // Đã xóa xong: phiên chỉ được xóa khi trang này đã rời khỏi màn hình. Xóa ngay thì RequireAuth của trang Tài khoản
+  // thấy chưa đăng nhập và chuyển sang /dang-nhap trước khi kịp về trang chủ.
+  const deleted = useRef(false)
+  useEffect(
+    () => () => {
+      if (deleted.current) endDeletedSession()
+    },
+    [],
+  )
 
   function close() {
     if (busy) return
@@ -54,10 +63,11 @@ export function DeleteAccountSection() {
     setBusy(true)
     try {
       await deleteAccount(password)
-      // Backend đã thu hồi mọi phiên: chỉ cần xóa phiên trên trình duyệt rồi về trang chủ
-      endDeletedSession()
+      // Backend đã thu hồi mọi phiên: về trang chủ, phiên trên trình duyệt được xóa khi trang này đóng (effect ở trên)
+      deleted.current = true
+      setOpen(false)
       toast(t('account.delete.done'), { tone: 'success', ms: 6000 })
-      navigate(paths.home)
+      navigate(paths.home, { replace: true })
     } catch (error) {
       setBusy(false)
       if (!(error instanceof ApiError)) setFormError(String(error))
