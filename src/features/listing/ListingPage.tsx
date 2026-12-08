@@ -88,6 +88,9 @@ export default function ListingPage() {
     const original = room.data ?? null
     let initial: WizardState
     if (original) initial = { propertyId: original.propertyId, newProperty: null, room: roomToDraft(original), step: 2, seen: 4, copiedFrom: null }
+    else if (stored && stored.propertyId && !allProperties.some((p) => p.id === stored.propertyId))
+      // Dãy của bản nháp đã bị xóa: chọn lại dãy ở bước 1
+      initial = { ...stored, propertyId: null, newProperty: emptyPropertyDraft(), step: 1 }
     else if (stored) initial = stored
     else {
       const first = allProperties.find((p) => p.id === preferred) ?? allProperties[0] ?? null

@@ -1540,6 +1540,8 @@ export const en: Messages = {
       duplicated: 'Draft {{code}} created from {{from}}.',
     },
     draft: {
+      orphans_one: 'Draft without a building ({{count}})',
+      orphans_other: 'Drafts without a building ({{count}})',
       badge: 'Draft',
       noTitle: 'No title yet',
       status: 'Not submitted · saved {{time}}',

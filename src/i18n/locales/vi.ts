@@ -1544,6 +1544,8 @@ export const vi = {
       duplicated: 'Đã tạo bản nháp {{code}} từ {{from}}.',
     },
     draft: {
+      orphans_one: 'Bản nháp chưa có dãy trọ ({{count}})',
+      orphans_other: 'Bản nháp chưa có dãy trọ ({{count}})',
       badge: 'Nháp',
       noTitle: 'Chưa có tiêu đề',
       status: 'Chưa gửi duyệt · lưu {{time}}',

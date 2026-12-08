@@ -129,6 +129,8 @@ export default function PropertiesPage() {
   const rooms = current ? allRooms.filter((r) => r.propertyId === current.id) : []
   const shownRooms = rooms.filter((r) => inFilter(r, filter))
   const roomDrafts = current ? drafts.filter((d) => d.propertyId === current.id) : []
+  // Bản nháp chưa có dãy (đang khai báo dãy mới) hoặc dãy đã xóa: hiện riêng ở cột trái để không bị quên
+  const orphanDrafts = drafts.filter((d) => !d.propertyId || !allProperties.some((p) => p.id === d.propertyId))
   // Bản nháp thuộc nhóm Tất cả và Cần sửa (thiết kế QuanLyPhong)
   const shownDrafts = filter === 'all' || filter === 'fix' ? roomDrafts : []
   const roomIds = rooms.map((r) => r.id).join(',')
@@ -485,6 +487,19 @@ export default function PropertiesPage() {
             <Button variant="outline" iconLeft="plus" className={styles.addProperty} onClick={() => setPropertyDialog('new')}>
               {t('properties.addProperty')}
             </Button>
+            {properties.data && orphanDrafts.length > 0 && (
+              <div className={styles.orphans}>
+                <h3>{t('properties.draft.orphans', { count: orphanDrafts.length })}</h3>
+                <ul>
+                  {orphanDrafts.map((d) => (
+                    <li key={d.id}>
+                      <span>{d.room.title.trim() || d.newProperty?.name.trim() || t('properties.draft.noTitle')}</span>
+                      <Link to={`${paths.host.newListing}?nhap=${d.id}`}>{t('properties.draft.continue')}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <UpcomingViewings appointments={appointments.data} rooms={allRooms} now={now} error={Boolean(appointments.error)} />
           </aside>
 

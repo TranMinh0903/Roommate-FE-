@@ -117,6 +117,52 @@
   margin: 4px 14px 0;
 }
 
+.orphans {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 14px 0;
+  padding: 14px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.75);
+}
+
+.orphans h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.orphans ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.orphans li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.orphans li span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.orphans a {
+  flex: none;
+  font-weight: 600;
+  color: var(--primary);
+}
+
 .upcoming {
   display: flex;
   flex-direction: column;
