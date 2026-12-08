@@ -15,7 +15,11 @@ import * as mock from './mock/users'
 //                                       Mọi vai trò đều khai báo được (FR-AUTH-07: bắt buộc với Chủ trọ trước khi gửi hóa đơn,
 //                                       tùy chọn với Người thuê để nhận tiền chia chung). Lỗi: VALIDATION_FAILED (theo trường)
 //   DELETE /api/users/me/payout-account  gỡ tài khoản (chưa có cũng không lỗi)
-// Chưa dùng ở web: xóa tài khoản (DELETE /api/users/me).
+//   DELETE /api/users/me             { password } xóa tài khoản (FR-AUTH-09, BR-08): xóa mềm, backend thu hồi mọi phiên đăng nhập.
+//                                       Lỗi: VALIDATION_FAILED (thiếu mật khẩu), PASSWORD_INCORRECT, ADMIN_CANNOT_BE_DELETED (403),
+//                                       ACTIVE_TENANCY (409, đang ở hoặc đang cho thuê trong lượt thuê còn hoạt động),
+//                                       OUTSTANDING_BALANCE (409, còn số dư chia tiền khác 0).
+//                                       Tài khoản tạo bằng Google/Facebook chưa có mật khẩu: phải đặt qua Quên mật khẩu trước.
 
 export async function getProfile(signal?: AbortSignal): Promise<Profile> {
   if (USE_MOCK) return mock.mockGetProfile(await currentAccessToken())
@@ -56,4 +60,9 @@ export async function savePayoutAccount(input: PayoutAccountInput): Promise<Payo
 export async function deletePayoutAccount(): Promise<void> {
   if (USE_MOCK) return void (await mock.mockDeletePayoutAccount(await currentAccessToken()))
   await request<null>('/users/me/payout-account', { method: 'DELETE' })
+}
+
+export async function deleteAccount(password: string): Promise<void> {
+  if (USE_MOCK) return void (await mock.mockDeleteAccount(await currentAccessToken(), password))
+  await request<null>('/users/me', { method: 'DELETE', json: { password } })
 }

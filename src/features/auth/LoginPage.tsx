@@ -8,6 +8,7 @@ import { login } from '@/api/auth'
 import { ApiError, USE_MOCK } from '@/api/client'
 import { homeFor, safeNext } from '@/auth/redirect'
 import { clearEndReason, peekEndDetail, peekEndReason, startSession, useUser } from '@/auth/session'
+import { DELETED_ACCOUNT_REUSE_HOURS } from '@/lib/rules'
 import { isAccount } from '@/lib/validate'
 import { PasswordField, TextField } from '@/components/form/Field'
 import { Button } from '@/components/ui/Button'
@@ -43,6 +44,7 @@ export default function LoginPage() {
       return { tone: 'bad', text: detail ? t('errors.accountLockedReason', { reason: detail }) : t('errors.code.ACCOUNT_LOCKED') }
     }
     if (reason === 'logout-all') return { tone: 'ok', text: t('auth.login.loggedOutAll') }
+    if (reason === 'deleted') return { tone: 'info', text: t('auth.login.deleted', { hours: DELETED_ACCOUNT_REUSE_HOURS }) }
     if (next) return { tone: 'info', text: t('auth.login.needLogin') }
     return null
   })

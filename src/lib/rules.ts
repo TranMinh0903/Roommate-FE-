@@ -68,3 +68,6 @@ export const UPLOAD = {
  * chuyển thành chữ in hoa không dấu, tối đa 100 ký tự.
  */
 export const PAYOUT = { bankNameMax: 100, accountNumberMin: 6, accountNumberMax: 19, accountNameMax: 100 } as const
+
+/** Xóa tài khoản (BR-08, OtpSettings.DeletedAccountReuseHours): email và số điện thoại của tài khoản đã xóa đăng ký lại được sau 24 giờ */
+export const DELETED_ACCOUNT_REUSE_HOURS = 24
