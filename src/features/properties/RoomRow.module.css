@@ -14,7 +14,7 @@
 /* Cùng cột với hàng tiêu đề trong PropertiesPage.module.css (.thead) */
 .main {
   display: grid;
-  grid-template-columns: 84px minmax(0, 1fr) 172px 196px 196px;
+  grid-template-columns: 84px minmax(0, 1fr) 172px 196px 100px;
   gap: 14px;
   align-items: center;
 }
@@ -310,7 +310,8 @@
   }
 }
 
-@media (max-width: 1240px) {
+/* Khung danh sách hẹp (container "rooms" ở PropertiesPage.module.css): thống kê xuống dưới tên phòng */
+@container rooms (max-width: 979px) {
   .main {
     grid-template-columns: 84px minmax(0, 1fr) 172px;
   }
@@ -322,7 +323,7 @@
   }
 }
 
-@media (max-width: 640px) {
+@container rooms (max-width: 560px) {
   .main {
     grid-template-columns: 64px minmax(0, 1fr);
   }

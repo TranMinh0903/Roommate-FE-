@@ -85,7 +85,9 @@ export function LocationPicker({ latitude, longitude, provinceCode, onChange, in
         const p = marker.current!.getLatLng()
         pick(p.lat, p.lng)
       })
-      m.setView(at, Math.max(m.getZoom(), 16))
+      // Bản đồ mới tạo chưa có mức phóng (getZoom trả undefined)
+      const zoom = m.getZoom()
+      m.setView(at, Number.isFinite(zoom) ? Math.max(zoom, 16) : 16)
     } else {
       marker.current.setLatLng(at)
       if (!m.getBounds().contains(at)) m.panTo(at)

@@ -77,17 +77,22 @@ export function PropertyDialog({ target, approvedCount, onClose, onSaved, onDele
     }
   }
 
+  function leaveConfirm() {
+    setConfirmDelete(false)
+    setFormError(null)
+  }
+
   const resubmit = editing && approvedCount > 0 && addressChanged(draft, editing)
 
   if (confirmDelete && editing)
     return (
       <Dialog
         open
-        onClose={() => !busy && setConfirmDelete(false)}
+        onClose={() => !busy && leaveConfirm()}
         title={t('properties.delete.title', { name: editing.name })}
         footer={
           <>
-            <Button variant="outline" onClick={() => setConfirmDelete(false)} disabled={busy}>
+            <Button variant="outline" onClick={leaveConfirm} disabled={busy}>
               {t('common.cancel')}
             </Button>
             <Button variant="danger" iconLeft="trash" loading={busy} onClick={remove}>

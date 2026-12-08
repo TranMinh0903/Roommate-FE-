@@ -124,7 +124,7 @@ export function PropertyForm({ value, onChange, errors, retiredWard }: PropertyF
       </div>
 
       <h3 className={styles.sub}>{t('properties.form.costs')}</h3>
-      <div className={styles.row3}>
+      <div className={styles.row2}>
         <AmountField
           label={t('properties.form.electricity')}
           unit={t('properties.form.perKwh')}
@@ -135,12 +135,14 @@ export function PropertyForm({ value, onChange, errors, retiredWard }: PropertyF
         />
         <div className={styles.block}>
           <span className={styles.label}>{t('properties.form.waterMode')}</span>
-          <Segmented
-            label={t('properties.form.waterMode')}
-            value={value.waterBillingType}
-            options={WATER_BILLING_TYPES.map((type) => ({ value: type, label: t(`properties.form.water.${type}`) }))}
-            onChange={(type) => set('waterBillingType', type)}
-          />
+          <div className={styles.segFill}>
+            <Segmented
+              label={t('properties.form.waterMode')}
+              value={value.waterBillingType}
+              options={WATER_BILLING_TYPES.map((type) => ({ value: type, label: t(`properties.form.water.${type}`) }))}
+              onChange={(type) => set('waterBillingType', type)}
+            />
+          </div>
         </div>
         <AmountField
           label={t('properties.form.waterPrice')}
@@ -149,8 +151,6 @@ export function PropertyForm({ value, onChange, errors, retiredWard }: PropertyF
           error={errors.waterPrice}
           onChange={(v) => set('waterPrice', v)}
         />
-      </div>
-      <div className={styles.row3}>
         {SERVICES.map((s) => (
           <AmountField
             key={s.key}

@@ -215,6 +215,8 @@
   min-width: 0;
   padding-bottom: 14px;
   border-radius: var(--radius-lg);
+  /* Hàng phòng đổi bố cục theo bề rộng của khung này, không theo màn hình (RoomRow.module.css) */
+  container: rooms / inline-size;
 }
 
 .head {
@@ -362,7 +364,7 @@
 /* Hàng tiêu đề, cùng cột với RoomRow.module.css (.main) */
 .thead {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 172px 196px 196px;
+  grid-template-columns: minmax(0, 1fr) 172px 196px 100px;
   gap: 14px;
   padding: 4px 24px 6px 122px;
   font-size: 12px;
@@ -454,10 +456,13 @@
   color: #7a420c;
 }
 
-@media (max-width: 1240px) {
+@container rooms (max-width: 979px) {
   .thead {
     display: none;
   }
+}
+
+@container rooms (max-width: 700px) {
   .kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
