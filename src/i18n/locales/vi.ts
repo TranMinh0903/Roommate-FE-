@@ -754,8 +754,6 @@ export const vi = {
     title: 'Tài khoản',
     profile: 'Thông tin cá nhân',
     role: 'Vai trò',
-    noPhone: 'Chưa có',
-    profileSoon: 'Sửa hồ sơ, đổi email và tài khoản nhận tiền sẽ có ở bản sau.',
     profileSub: 'Họ tên và số điện thoại hiện cho bên kia khi bạn chat, đặt lịch hoặc hiện số.',
     joined: 'Tham gia từ {{date}}',
     gender: 'Giới tính',

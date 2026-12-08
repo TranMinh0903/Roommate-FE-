@@ -2,20 +2,21 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { changePassword } from '@/api/auth'
 import { ApiError } from '@/api/client'
-import { startSession, useUser } from '@/auth/session'
-import { formatPhone, isStrongPassword } from '@/lib/validate'
+import { startSession } from '@/auth/session'
+import { isStrongPassword } from '@/lib/validate'
 import { PasswordField } from '@/components/form/Field'
 import { PageShell } from '@/components/layout/PageShell'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { AccountNav } from './AccountNav'
+import { ProfileForm } from './ProfileForm'
 import auth from '@/features/auth/Auth.module.css'
 import styles from './Account.module.css'
 
-// Đổi mật khẩu (FR-AUTH-04). Backend trả cặp token mới cho thiết bị này và đăng xuất các thiết bị khác.
+// Trang Tài khoản: sửa hồ sơ và email (ProfileForm, FR-AUTH-06, FR-AUTH-08) và đổi mật khẩu (FR-AUTH-04).
+// Đổi mật khẩu: backend trả cặp token mới cho thiết bị này và đăng xuất các thiết bị khác.
 export default function ChangePasswordPage() {
   const { t } = useTranslation()
-  const user = useUser()!
   const [current, setCurrent] = useState('')
   const [next, setNext] = useState('')
   const [confirm, setConfirm] = useState('')
@@ -63,28 +64,7 @@ export default function ChangePasswordPage() {
         <h1 className={styles.title}>{title}</h1>
         <div className={styles.grid}>
           <section className={`glass ${styles.card}`} aria-labelledby="profile-title">
-            <h2 id="profile-title" className={styles.h2}>
-              {t('account.profile')}
-            </h2>
-            <dl className={styles.facts}>
-              <div>
-                <dt>{t('auth.fields.fullName')}</dt>
-                <dd>{user.fullName}</dd>
-              </div>
-              <div>
-                <dt>{t('auth.fields.email')}</dt>
-                <dd>{user.email}</dd>
-              </div>
-              <div>
-                <dt>{t('auth.fields.phone')}</dt>
-                <dd>{user.phone ? formatPhone(user.phone) : t('account.noPhone')}</dd>
-              </div>
-              <div>
-                <dt>{t('account.role')}</dt>
-                <dd>{t(`labels.role.${user.role}`)}</dd>
-              </div>
-            </dl>
-            <p className={styles.muted}>{t('account.profileSoon')}</p>
+            <ProfileForm />
           </section>
 
           <section className={`glass ${styles.card}`} aria-labelledby="password-title">

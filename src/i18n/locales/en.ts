@@ -750,8 +750,6 @@ export const en: Messages = {
     title: 'Account',
     profile: 'Personal details',
     role: 'Role',
-    noPhone: 'Not set',
-    profileSoon: 'Editing your profile, email and payout account is coming in a later version.',
     profileSub: 'Your name and phone number are shown to the other side when you chat, book or reveal a number.',
     joined: 'Member since {{date}}',
     gender: 'Gender',
