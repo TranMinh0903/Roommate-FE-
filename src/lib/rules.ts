@@ -46,3 +46,16 @@ export const APPOINTMENT_LIFECYCLE = { reasonMax: 500, maxPending: 5, completeAf
  * Mỗi lần tải 50 tin (backend nhận tối đa 100).
  */
 export const CHAT = { contentMax: 2000, imagesMax: 5, pageSize: 50 } as const
+
+/**
+ * Tải ảnh (NFR-09, BR-12; UploadService.cs): JPG/PNG/WEBP, mỗi ảnh tối đa 5 MB sau khi nén; app nén về cạnh dài 1.600 px
+ * (ảnh đại diện 800 px) trước khi tải. Ảnh gốc lớn hơn rawMaxBytes thì từ chối luôn để trình duyệt không phải giải nén ảnh quá nặng.
+ */
+export const UPLOAD = {
+  types: ['image/jpeg', 'image/png', 'image/webp'],
+  accept: 'image/jpeg,image/png,image/webp',
+  maxBytes: 5 * 1024 * 1024,
+  rawMaxBytes: 30 * 1024 * 1024,
+  maxDimension: 1600,
+  avatarMaxDimension: 800,
+} as const
