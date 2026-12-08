@@ -10,7 +10,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { formatDistance } from '@/lib/format'
 import { campusLabel, travelModeLabel } from '@/lib/labels'
 import { minutesBy } from '@/lib/travel'
-import { MAP_PIN_LIMIT, PAGE_SIZE, SEARCH_TEXT_MAX } from '@/lib/rules'
+import { CAMPUS_TRAVEL_MAX_KM, MAP_PIN_LIMIT, PAGE_SIZE, SEARCH_TEXT_MAX } from '@/lib/rules'
 import { Backdrop } from '@/components/layout/Backdrop'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { Button } from '@/components/ui/Button'
@@ -41,9 +41,9 @@ import styles from './SearchPage.module.css'
 /** Số phòng "ngoài vùng" hiện thêm ở cuối trang cuối */
 const OUTSIDE_LIMIT = 6
 
-/** "trong 3 km", "trong 15 phút xe máy" */
+/** "trong 3 km", "trong 15 phút xe máy". Chọn trường mà không chọn khoảng cách: backend chỉ trả phòng trong 10 km (BR-22) */
 function scopeText(distance: Distance | null, t: TFunction) {
-  if (!distance) return null
+  if (!distance) return t('search.scope.radius', { km: CAMPUS_TRAVEL_MAX_KM })
   return distance.kind === 'radius'
     ? t('search.scope.radius', { km: distance.km })
     : t('search.scope.time', { count: distance.minutes, mode: travelModeLabel(distance.mode) })
@@ -89,10 +89,18 @@ export default function SearchPage() {
   const amenities = useAsync(getAmenities, [], 'amenities')
   const campus = campuses.data?.find((c) => c.id === state.campusId) ?? null
 
+  // Trường trên URL không còn trong danh sách (bị ẩn, link cũ): backend báo 400 nếu gửi lên, nên chưa tìm khi chưa biết
+  // trường có hợp lệ không (danh sách trường chưa tải xong), và không tìm khi đã biết là không hợp lệ (đang bỏ khỏi URL)
+  const unknownCampus = Boolean(campuses.data && state.campusId && !campus)
+  const campusReady = !state.campusId || Boolean(campus) || Boolean(campuses.error)
   const query = toRoomQuery(state)
-  const results = useAsync(() => searchRooms(query), [JSON.stringify(query)], 'search')
+  const results = useAsync(() => (campusReady ? searchRooms(query) : new Promise<never>(() => {})), [JSON.stringify(query), campusReady], 'search')
   const { page: _page, sort: _sort, ...pinQuery } = query
-  const pins = useAsync(() => (showMap ? getMapPins(pinQuery) : Promise.resolve(null)), [JSON.stringify(pinQuery), showMap], 'mapPins')
+  const pins = useAsync(
+    () => (showMap && campusReady ? getMapPins(pinQuery) : Promise.resolve(null)),
+    [JSON.stringify(pinQuery), showMap, campusReady],
+    'mapPins',
+  )
 
   const data = results.data
   const pages = data ? Math.max(1, Math.ceil(data.totalCount / PAGE_SIZE)) : 1
@@ -112,8 +120,7 @@ export default function SearchPage() {
           .slice(0, OUTSIDE_LIMIT)
       : []
 
-  // Trường trên URL không còn trong danh sách (bị ẩn, link cũ): bỏ đi thay vì để backend báo lỗi
-  const unknownCampus = Boolean(campuses.data && state.campusId && !campus)
+  // Bỏ trường không hợp lệ khỏi URL thay vì để backend báo lỗi
   useEffect(() => {
     if (unknownCampus) setParams(serializeSearch({ ...state, campusId: null, distance: null, page: 1 }), { replace: true })
   }, [unknownCampus]) // eslint-disable-line react-hooks/exhaustive-deps

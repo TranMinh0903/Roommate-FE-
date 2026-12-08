@@ -18,6 +18,8 @@ export type CostEstimate = {
 }
 
 const roundThousand = (n: number) => Math.round(n / 1000) * 1000
+/** Giống ước tính chi phí của backend (RoomSearchService.EstimateCostAsync): tiền mỗi người làm tròn LÊN tới 1.000 đ */
+const ceilThousand = (n: number) => Math.ceil(n / 1000) * 1000
 
 export function estimateMonthlyCost(input: CostInput): CostEstimate {
   const people = Math.max(1, input.people)
@@ -29,5 +31,5 @@ export function estimateMonthlyCost(input: CostInput): CostEstimate {
     water: roundThousand(input.waterPerPersonVnd),
     sharedFees: roundThousand(input.sharedFeesPerRoomVnd / people),
   }
-  return { perPerson: roundThousand(total / people), total: roundThousand(total), lines }
+  return { perPerson: ceilThousand(total / people), total, lines }
 }
