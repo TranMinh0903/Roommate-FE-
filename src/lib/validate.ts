@@ -60,3 +60,21 @@ export function maskEmail(email: string): string {
   if (!domain || name.includes('*') || name.includes('•')) return email
   return `${name.slice(0, 2)}•••@${domain}`
 }
+
+/** Số tài khoản ngân hàng: bỏ khoảng trắng, dấu chấm, gạch như UserValidator.ValidatePayoutAccount */
+export function normalizeAccountNumber(input: string): string {
+  return input.replace(/[\s.-]/g, '')
+}
+
+/** "Nguyễn Văn   Đức" → "NGUYEN VAN DUC": tên chủ tài khoản như ngân hàng in trên thẻ (UserValidator.ToBankName) */
+export function toBankName(input: string): string {
+  return input
+    .replace(/đ/g, 'd')
+    .replace(/Đ/g, 'D')
+    .normalize('NFD')
+    .replace(/\p{Mn}/gu, '')
+    .toUpperCase()
+    .split(/\s+/)
+    .filter(Boolean)
+    .join(' ')
+}

@@ -89,6 +89,17 @@
   color: var(--ink);
 }
 
+/* Gỡ, xóa: việc không hoàn tác được */
+.danger {
+  background: var(--danger);
+  color: var(--white);
+}
+
+.danger:hover:not(:disabled) {
+  background: #951b2b;
+  color: var(--white);
+}
+
 /* Đang gửi: nút không mờ đi như khi bị khóa, chỉ hiện vòng xoay */
 .loading:disabled {
   opacity: 1;

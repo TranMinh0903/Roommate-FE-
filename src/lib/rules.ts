@@ -61,3 +61,10 @@ export const UPLOAD = {
   maxDimension: 1600,
   avatarMaxDimension: 800,
 } as const
+
+/**
+ * Tài khoản nhận tiền (FR-AUTH-07, UserValidator.ValidatePayoutAccount): mã BIN đúng 6 chữ số; tên ngân hàng tối đa 100 ký tự;
+ * số tài khoản 6 đến 19 chữ số (bỏ khoảng trắng, dấu chấm, gạch); tên chủ tài khoản chỉ chữ cái và khoảng trắng sau khi
+ * chuyển thành chữ in hoa không dấu, tối đa 100 ký tự.
+ */
+export const PAYOUT = { bankNameMax: 100, accountNumberMin: 6, accountNumberMax: 19, accountNameMax: 100 } as const

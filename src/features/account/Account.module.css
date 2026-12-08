@@ -101,3 +101,43 @@
   gap: 2px;
   min-width: 0;
 }
+
+/* Cột phải: đổi mật khẩu và tài khoản nhận tiền chồng lên nhau */
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+/* ---- Tài khoản nhận tiền ---- */
+.payoutBox {
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.accountNumber {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.addBtn {
+  align-self: flex-start;
+}
+
+.dialogText {
+  margin: 0 0 12px;
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--ink-2);
+  overflow-wrap: anywhere;
+}

@@ -1,5 +1,6 @@
-import type { OtpSent, Profile, UpdateProfileInput, User } from '@/types/auth'
-import { isEmail, normalizePhone } from '@/lib/validate'
+import type { OtpSent, PayoutAccount, PayoutAccountInput, Profile, UpdateProfileInput, User } from '@/types/auth'
+import { PAYOUT } from '@/lib/rules'
+import { isEmail, normalizeAccountNumber, normalizePhone, toBankName } from '@/lib/validate'
 import { ApiError } from '../client'
 import { checkOtp, sendOtp } from './auth'
 import { campuses } from './data'
@@ -7,8 +8,8 @@ import { invalid, simulate } from './delay'
 import { isUploadedImageUrl } from './uploads'
 import { mutate, read, userOf, type Db, type MockUser } from './db'
 
-// Bản giả của UsersController (hồ sơ) và AuthService.RequestEmailChangeAsync / VerifyEmailChangeAsync (đổi email),
-// cùng quy tắc với UserValidator.ValidateProfile và cùng mã lỗi.
+// Bản giả của UsersController (hồ sơ, tài khoản nhận tiền) và AuthService.RequestEmailChangeAsync / VerifyEmailChangeAsync
+// (đổi email), cùng quy tắc với UserValidator.ValidateProfile, ValidatePayoutAccount và cùng mã lỗi.
 
 const GENDERS = ['Male', 'Female', 'Other'] as const
 
@@ -25,7 +26,7 @@ function toProfile(data: Db, user: MockUser): Profile {
     gender: extra.gender,
     dateOfBirth: extra.dateOfBirth,
     campus: campus ? { id: campus.id, name: campus.name, schoolName: campus.schoolName, schoolShortName: campus.schoolShortName } : null,
-    hasPayoutAccount: false,
+    hasPayoutAccount: Boolean(data.payoutAccounts[user.id]),
     createdAt: user.createdAt,
   }
 }
@@ -102,4 +103,50 @@ export function mockVerifyEmailChange(token: string | null, newEmail: string, co
       return { id, role, email, fullName, phone, isVerified }
     })
   }, 450)
+}
+
+export function mockGetPayoutAccount(token: string | null): Promise<PayoutAccount> {
+  return simulate(() => {
+    const user = userOf(token)
+    const account = read((data) => data.payoutAccounts[user.id])
+    if (!account) throw new ApiError(404, 'PAYOUT_ACCOUNT_NOT_FOUND')
+    return account
+  }, 250)
+}
+
+export function mockSavePayoutAccount(token: string | null, input: PayoutAccountInput): Promise<PayoutAccount> {
+  return simulate(() => {
+    const user = userOf(token)
+    // Cùng thứ tự và câu báo lỗi với UserValidator.ValidatePayoutAccount
+    const errors: Record<string, string[]> = {}
+    const bankBin = (input.bankBin ?? '').trim()
+    if (!/^[0-9]{6}$/.test(bankBin)) errors.bankBin = ['Bank BIN must be exactly 6 digits.']
+    const bankName = (input.bankName ?? '').trim()
+    if (!bankName) errors.bankName = ['Bank name is required.']
+    else if (bankName.length > PAYOUT.bankNameMax) errors.bankName = ['Bank name must not exceed 100 characters.']
+    const accountNumber = normalizeAccountNumber(input.accountNumber ?? '')
+    if (!new RegExp(`^[0-9]{${PAYOUT.accountNumberMin},${PAYOUT.accountNumberMax}}$`).test(accountNumber))
+      errors.accountNumber = ['Account number must contain 6 to 19 digits.']
+    const accountName = toBankName(input.accountName ?? '')
+    if (!accountName) errors.accountName = ['Account holder name is required.']
+    else if (accountName.length > PAYOUT.accountNameMax || !/^[A-Z ]+$/.test(accountName))
+      errors.accountName = ['Account holder name may only contain letters and spaces (at most 100 characters).']
+    if (Object.keys(errors).length) throw invalid(errors)
+
+    const account: PayoutAccount = { bankBin, bankName, accountNumber, accountName }
+    return mutate((data) => {
+      data.payoutAccounts[user.id] = account
+      return account
+    })
+  }, 450)
+}
+
+export function mockDeletePayoutAccount(token: string | null): Promise<null> {
+  return simulate(() => {
+    const user = userOf(token)
+    return mutate((data) => {
+      delete data.payoutAccounts[user.id]
+      return null
+    })
+  }, 350)
 }

@@ -9,11 +9,13 @@ import { PageShell } from '@/components/layout/PageShell'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { AccountNav } from './AccountNav'
+import { PayoutAccountCard } from './PayoutAccountCard'
 import { ProfileForm } from './ProfileForm'
 import auth from '@/features/auth/Auth.module.css'
 import styles from './Account.module.css'
 
-// Trang Tài khoản: sửa hồ sơ và email (ProfileForm, FR-AUTH-06, FR-AUTH-08) và đổi mật khẩu (FR-AUTH-04).
+// Trang Tài khoản: sửa hồ sơ và email (ProfileForm, FR-AUTH-06, FR-AUTH-08), đổi mật khẩu (FR-AUTH-04)
+// và tài khoản nhận tiền (PayoutAccountCard, FR-AUTH-07).
 // Đổi mật khẩu: backend trả cặp token mới cho thiết bị này và đăng xuất các thiết bị khác.
 export default function ChangePasswordPage() {
   const { t } = useTranslation()
@@ -67,34 +69,40 @@ export default function ChangePasswordPage() {
             <ProfileForm />
           </section>
 
-          <section className={`glass ${styles.card}`} aria-labelledby="password-title">
-            <form className={auth.form} onSubmit={submit} noValidate>
-              <div className={auth.head}>
-                <h2 id="password-title" className={styles.h2}>
-                  {t('account.changePassword')}
-                </h2>
-                <p className={auth.sub}>{t('account.changePasswordSub')}</p>
-              </div>
-              {done && (
-                <div className={`${auth.note} ${auth.ok}`} role="status">
-                  <Icon name="check" size={16} strokeWidth={2.2} />
-                  {t('account.changed')}
+          <div className={styles.stack}>
+            <section className={`glass ${styles.card}`} aria-labelledby="password-title">
+              <form className={auth.form} onSubmit={submit} noValidate>
+                <div className={auth.head}>
+                  <h2 id="password-title" className={styles.h2}>
+                    {t('account.changePassword')}
+                  </h2>
+                  <p className={auth.sub}>{t('account.changePasswordSub')}</p>
                 </div>
-              )}
-              {formError && (
-                <div className={`${auth.note} ${auth.bad}`} role="alert">
-                  <Icon name="info" size={16} strokeWidth={2.2} />
-                  {formError}
-                </div>
-              )}
-              <PasswordField label={t('account.currentPassword')} autoComplete="current-password" value={current} error={errors.current} onChange={(e) => setCurrent(e.target.value)} />
-              <PasswordField label={t('auth.fields.newPassword')} autoComplete="new-password" value={next} error={errors.next} onChange={(e) => setNext(e.target.value)} showRules />
-              <PasswordField label={t('account.confirmPassword')} autoComplete="new-password" value={confirm} error={errors.confirm} onChange={(e) => setConfirm(e.target.value)} />
-              <Button type="submit" size="lg" className={auth.big} loading={busy}>
-                {busy ? t('common.saving') : t('account.save')}
-              </Button>
-            </form>
-          </section>
+                {done && (
+                  <div className={`${auth.note} ${auth.ok}`} role="status">
+                    <Icon name="check" size={16} strokeWidth={2.2} />
+                    {t('account.changed')}
+                  </div>
+                )}
+                {formError && (
+                  <div className={`${auth.note} ${auth.bad}`} role="alert">
+                    <Icon name="info" size={16} strokeWidth={2.2} />
+                    {formError}
+                  </div>
+                )}
+                <PasswordField label={t('account.currentPassword')} autoComplete="current-password" value={current} error={errors.current} onChange={(e) => setCurrent(e.target.value)} />
+                <PasswordField label={t('auth.fields.newPassword')} autoComplete="new-password" value={next} error={errors.next} onChange={(e) => setNext(e.target.value)} showRules />
+                <PasswordField label={t('account.confirmPassword')} autoComplete="new-password" value={confirm} error={errors.confirm} onChange={(e) => setConfirm(e.target.value)} />
+                <Button type="submit" size="lg" className={auth.big} loading={busy}>
+                  {busy ? t('common.saving') : t('account.save')}
+                </Button>
+              </form>
+            </section>
+
+            <section className={`glass ${styles.card}`} aria-labelledby="payout-title">
+              <PayoutAccountCard />
+            </section>
+          </div>
         </div>
       </div>
     </PageShell>
