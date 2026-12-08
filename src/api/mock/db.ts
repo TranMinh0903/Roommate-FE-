@@ -10,7 +10,7 @@ import { mockRooms } from './data'
 //
 // Tài khoản mẫu (mật khẩu đều là Matkhau@123):
 //   sinhvien@roommate.vn  hoặc 0901 234 567  · Người thuê
-//   chutro@roommate.vn    hoặc 0912 345 678  · Chủ trọ
+//   chutro@roommate.vn    hoặc 0912 345 678  · Chủ trọ (chủ hai dãy trọ, xem src/api/mock/landlord.ts)
 // Mã OTP luôn là 123456.
 
 export const MOCK_PASSWORD = 'Matkhau@123'
