@@ -327,7 +327,8 @@ export function AmenitiesSection({ room }: { room: RoomDetail }) {
 
 // ---- Chủ trọ ----
 
-export function LandlordSection({ room, onChat, onReport }: { room: RoomDetail; onChat?: () => void; onReport: () => void }) {
+/** onReport bỏ trống: không hiện nút báo cáo (chủ trọ xem tin của chính mình) */
+export function LandlordSection({ room, onChat, onReport }: { room: RoomDetail; onChat?: () => void; onReport?: () => void }) {
   const { t } = useTranslation()
   const l = room.landlord
   return (
@@ -350,9 +351,11 @@ export function LandlordSection({ room, onChat, onReport }: { room: RoomDetail; 
           </Button>
         </div>
       )}
-      <button type="button" className={styles.reportLink} onClick={onReport}>
-        <Icon name="info" size={14} /> {t('room.report.open')}
-      </button>
+      {onReport && (
+        <button type="button" className={styles.reportLink} onClick={onReport}>
+          <Icon name="info" size={14} /> {t('room.report.open')}
+        </button>
+      )}
     </Section>
   )
 }
