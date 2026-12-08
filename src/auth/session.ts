@@ -28,8 +28,9 @@ export interface Session {
  * Lý do phiên vừa kết thúc, để trang đăng nhập báo cho người dùng.
  * revoked: backend thu hồi phiên (đổi hoặc đặt lại mật khẩu ở thiết bị khác, refresh token bị dùng lại: SESSION_REVOKED).
  * locked: Admin khóa tài khoản (ACCOUNT_LOCKED), kèm lý do nếu có.
+ * deleted: người dùng vừa xóa tài khoản (backend đã thu hồi mọi phiên).
  */
-export type EndReason = 'expired' | 'revoked' | 'locked' | 'logout' | 'logout-all'
+export type EndReason = 'expired' | 'revoked' | 'locked' | 'logout' | 'logout-all' | 'deleted'
 
 const KEY = 'roommate.session'
 const END_KEY = 'roommate.session.ended'
@@ -221,6 +222,14 @@ export async function logout(): Promise<void> {
 export async function logoutEverywhere(): Promise<void> {
   await logoutAllApi()
   endSession('logout-all')
+}
+
+/**
+ * Tài khoản vừa xóa (FR-AUTH-09): backend đã thu hồi mọi phiên nên chỉ xóa phiên trên trình duyệt, không gọi đăng xuất.
+ * Các tab khác thấy phiên mất qua sự kiện "storage".
+ */
+export function endDeletedSession() {
+  endSession('deleted')
 }
 
 /**
