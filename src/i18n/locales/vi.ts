@@ -1044,6 +1044,7 @@ export const vi = {
 
   errors: {
     unknown: 'Có lỗi xảy ra ({{code}}).',
+    accountLockedReason: 'Tài khoản đang bị khóa. Lý do: {{reason}}',
     status: {
       badRequest: 'Yêu cầu chưa hợp lệ.',
       unauthorized: 'Bạn cần đăng nhập để làm việc này.',

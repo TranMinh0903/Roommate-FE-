@@ -1040,6 +1040,7 @@ export const en: Messages = {
 
   errors: {
     unknown: 'Something went wrong ({{code}}).',
+    accountLockedReason: 'This account is locked. Reason: {{reason}}',
     status: {
       badRequest: "The request isn't valid.",
       unauthorized: 'You need to log in to do this.',
