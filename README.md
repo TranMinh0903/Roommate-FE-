@@ -46,6 +46,7 @@ src/
     chat.ts         Hội thoại, tin nhắn, đã xem, chặn
     realtime.ts     Kết nối SignalR /hubs/realtime: tin mới, "đã xem", tự nối lại
     reports.ts      Báo cáo tin phòng, báo cáo cuộc trò chuyện
+    users.ts        Hồ sơ (GET/PUT /api/users/me), đổi email bằng mã xác nhận
     mock/           Dữ liệu giả (tài khoản, phòng, tin đã lưu...), dùng khi chưa nối backend
   auth/             Phiên đăng nhập (session.ts), chặn trang theo vai trò (RequireAuth.tsx)
   i18n/             Song ngữ: index.ts khởi tạo, locales/vi.ts (bản gốc) và locales/en.ts
@@ -59,7 +60,7 @@ src/
     landing/        Trang chủ: sections/ là từng khối, content.ts là phần chữ
     search/         Trang tìm kiếm: searchState.ts (bộ lọc ↔ URL ↔ tham số API), bản đồ, bộ lọc, phân trang
     auth/           Đăng nhập, đăng ký (chọn vai trò → thông tin → OTP), quên mật khẩu
-    account/        Tài khoản: đổi mật khẩu, thanh tab của khu tài khoản
+    account/        Tài khoản: sửa hồ sơ (ProfileForm), đổi email (EmailChangeDialog), đổi mật khẩu, thanh tab của khu tài khoản
     room/           Chi tiết phòng: ảnh, liên hệ, các khối thông tin, ước tính chi phí, đánh giá, đặt lịch, báo cáo
     saved/          Phòng đã lưu và đã xem; useSavedRooms.ts dùng chung cho mọi nút tim
     appointments/   Lịch hẹn xem phòng của người thuê: thẻ lịch, hộp hủy lịch
@@ -153,7 +154,7 @@ Máy chủ ô bản đồ của OpenStreetMap chỉ cho dùng ít (đồ án, ch
 | `/dang-nhap` | Đăng nhập | Đã code. `?tiep=/da-luu`: đăng nhập xong quay lại trang đó |
 | `/dang-ky` | Đăng ký (vai trò → thông tin → OTP) | Đã code. `?vai-tro=chu-tro` chọn sẵn Chủ trọ |
 | `/quen-mat-khau` | Quên mật khẩu (OTP + mật khẩu mới) | Đã code |
-| `/tai-khoan/doi-mat-khau` | Tài khoản, đổi mật khẩu | Đã code, cần đăng nhập |
+| `/tai-khoan/doi-mat-khau` | Tài khoản: sửa hồ sơ, đổi email (mã xác nhận), đổi mật khẩu | Đã code, cần đăng nhập |
 | `/da-luu` | Phòng đã lưu | Đã code, chỉ Người thuê |
 | `/da-xem` | Phòng đã xem | Đã code, chỉ Người thuê |
 | `/lich-hen` | Lịch hẹn xem phòng | Đã code, chỉ Người thuê (lọc theo trạng thái, hủy lịch kèm lý do, nhắn chủ trọ, đặt lịch khác). `?loc=sap-toi`, `da-ket-thuc`, `cho-xac-nhan`, `da-xac-nhan`, `da-dien-ra`, `bi-tu-choi`, `da-huy`, `het-han` |
