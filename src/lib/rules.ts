@@ -20,6 +20,8 @@ export const LISTING = {
 } as const // BR-12
 
 export const SEARCH_RADIUS_KM = [1, 2, 3, 5, 10] as const // FR-SRCH-03, SearchValidator.RadiiKm
+/** BR-22: backend chỉ tính đường đi tới các cơ sở trường trong 10 km; lọc theo trường mà không chọn khoảng cách thì là trong 10 km */
+export const CAMPUS_TRAVEL_MAX_KM = 10
 export const TRAVEL_MINUTES = [10, 15, 20, 30] as const // FR-SRCH-03, SearchValidator.TravelMinutes
 export const MAP_PIN_LIMIT = 500 // RoomSearchService.MaxMapPins
 export const SEARCH_TEXT_MAX = 200 // SearchValidator: q tối đa 200 ký tự

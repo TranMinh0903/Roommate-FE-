@@ -73,7 +73,10 @@ export interface SearchState {
   /** Từ khóa: tên đường, phường, tên dãy trọ... */
   q: string
   campusId: string | null
-  /** null: không giới hạn khoảng cách */
+  /**
+   * null: không chọn bán kính hay thời gian đi. Nếu đã chọn trường thì backend vẫn chỉ trả phòng có dữ liệu đường đi tới
+   * trường đó, tức trong 10 km (BR-22, SearchRepositories.cs)
+   */
   distance: Distance | null
   price: PriceValue | null
   area: AreaValue | null

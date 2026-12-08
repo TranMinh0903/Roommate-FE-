@@ -10,7 +10,7 @@ import { useMediaQuery } from '@/hooks/useMediaQuery'
 import { formatDistance } from '@/lib/format'
 import { campusLabel, travelModeLabel } from '@/lib/labels'
 import { minutesBy } from '@/lib/travel'
-import { MAP_PIN_LIMIT, PAGE_SIZE, SEARCH_TEXT_MAX } from '@/lib/rules'
+import { CAMPUS_TRAVEL_MAX_KM, MAP_PIN_LIMIT, PAGE_SIZE, SEARCH_TEXT_MAX } from '@/lib/rules'
 import { Backdrop } from '@/components/layout/Backdrop'
 import { SiteHeader } from '@/components/layout/SiteHeader'
 import { Button } from '@/components/ui/Button'
@@ -41,9 +41,9 @@ import styles from './SearchPage.module.css'
 /** Số phòng "ngoài vùng" hiện thêm ở cuối trang cuối */
 const OUTSIDE_LIMIT = 6
 
-/** "trong 3 km", "trong 15 phút xe máy" */
+/** "trong 3 km", "trong 15 phút xe máy". Chọn trường mà không chọn khoảng cách: backend chỉ trả phòng trong 10 km (BR-22) */
 function scopeText(distance: Distance | null, t: TFunction) {
-  if (!distance) return null
+  if (!distance) return t('search.scope.radius', { km: CAMPUS_TRAVEL_MAX_KM })
   return distance.kind === 'radius'
     ? t('search.scope.radius', { km: distance.km })
     : t('search.scope.time', { count: distance.minutes, mode: travelModeLabel(distance.mode) })

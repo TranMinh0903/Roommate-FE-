@@ -66,6 +66,8 @@ function matches(room: MockRoom, q: RoomSearchQuery): CampusTravel | null | fals
 
   if (!q.campusId) return null
   const travel = travelTo(room, q.campusId)
+  // Backend chỉ giữ phòng có dữ liệu đường đi tới trường (trong 10 km, BR-22), kể cả khi không chọn bán kính
+  if (!travel) return false
   if (q.radiusKm !== undefined && (!travel || travel.straightLineMeters > q.radiusKm * 1000)) return false
   if (q.maxMinutes !== undefined) {
     const minutes = !travel ? null : q.travelMode === 'walk' ? travel.walkMinutes : q.travelMode === 'bike' ? travel.bikeMinutes : travel.motorbikeMinutes
