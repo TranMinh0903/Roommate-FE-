@@ -86,3 +86,18 @@
     padding-inline: 16px;
   }
 }
+
+/* Dòng thông tin kèm nút bên phải (email · Đổi email) */
+.factRow {
+  flex-direction: row !important;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.factRow > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
