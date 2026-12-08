@@ -16,7 +16,7 @@ import { mockRooms } from './data'
 export const MOCK_PASSWORD = 'Matkhau@123'
 /** Người thuê mẫu sinhvien@roommate.vn: có sẵn tin đã lưu, lịch hẹn và hội thoại mẫu */
 export const SAMPLE_TENANT_ID = '0193c0de-3000-7000-8000-000000000001'
-/** Chủ trọ mẫu chutro@roommate.vn: chủ hai dãy trọ (SAMPLE_LANDLORD_PROPERTY_IDS trong data.ts), có sẵn lịch xem phòng và hội thoại mẫu */
+/** Chủ trọ mẫu chutro@roommate.vn: chủ hai dãy trọ (src/api/mock/landlord.ts), có sẵn lịch xem phòng và hội thoại mẫu */
 export const SAMPLE_LANDLORD_ID = '0193c0de-3000-7000-8000-000000000002'
 
 /**

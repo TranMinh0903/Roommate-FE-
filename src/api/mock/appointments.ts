@@ -1,9 +1,10 @@
 import type { Appointment, AppointmentStatus, PersonSummary } from '@/types/roomDetail'
 import { APPOINTMENT_LIFECYCLE } from '@/lib/rules'
 import { ApiError } from '../client'
-import { mockRooms, sampleLandlordRooms, type MockRoom } from './data'
+import { mockRooms, type MockRoom } from './data'
 import { invalid, simulate } from './delay'
 import { mutate, requireRole, SAMPLE_LANDLORD_ID, SAMPLE_TENANT_ID, SAMPLE_VIEWERS, settleAppointments, userOf, type Db } from './db'
+import { sampleLandlordRooms } from './landlord'
 import { detailOf } from './rooms'
 
 // Bản giả của AppointmentService (backend): lịch của người thuê, lịch của chủ trọ, xác nhận, từ chối, hủy.

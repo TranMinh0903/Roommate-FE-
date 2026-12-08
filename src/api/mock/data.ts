@@ -189,15 +189,3 @@ function buildRooms(): MockRoom[] {
 }
 
 export const mockRooms: MockRoom[] = buildRooms()
-
-/**
- * Dãy trọ của chủ trọ mẫu chutro@roommate.vn (Nguyễn Thị Lan, "Cô Lan"): hai dãy "Cô Lan" gần ĐH Khoa học Tự nhiên, 5 phòng.
- * src/api/mock/rooms.ts gắn chủ trọ của các phòng này với tài khoản mẫu, nên người thuê mẫu đặt lịch hay nhắn tin ở các phòng
- * này thì chủ trọ mẫu thấy được (màn Lịch xem phòng, Tin nhắn). Các dãy "Cô Lan" khác vẫn là chủ trọ giả không đăng nhập được.
- */
-export const SAMPLE_LANDLORD_PROPERTY_IDS: ReadonlySet<string> = new Set(
-  mockRooms.filter((r) => r.propertyName.endsWith('Cô Lan') && r.wardName === campuses[2].wardName).map((r) => r.propertyId),
-)
-
-/** Các phòng của chủ trọ mẫu, theo thứ tự trong mockRooms */
-export const sampleLandlordRooms: MockRoom[] = mockRooms.filter((r) => SAMPLE_LANDLORD_PROPERTY_IDS.has(r.propertyId))

@@ -2,9 +2,10 @@ import type { PagedResult } from '@/types/api'
 import type { Appointment, CostEstimate, CostLine, FeeBillingType, PublicProperty, Review, RoomDetail, RoomReviews, SavedRoom, WaterBillingType } from '@/types/roomDetail'
 import { APPOINTMENT, COST, REVIEW_PAGE_SIZE, SAVED_MAX, VIEWED_MAX } from '@/lib/rules'
 import { ApiError } from '../client'
-import { amenities, campuses, mockRooms, SAMPLE_LANDLORD_PROPERTY_IDS, type MockRoom } from './data'
+import { amenities, campuses, mockRooms, type MockRoom } from './data'
 import { invalid, simulate } from './delay'
-import { mutate, read, requireRole, SAMPLE_LANDLORD_ID, settleAppointments, userOf } from './db'
+import { mutate, read, requireRole, settleAppointments, userOf } from './db'
+import { isSampleLandlordRoom, SAMPLE_LANDLORD_ID } from './landlord'
 import { toCard, travelTo } from './search'
 
 // Bản giả của trang chi tiết phòng, đánh giá, ước tính chi phí, lưu tin, lịch hẹn (RoomSearchService.cs, ReviewService.cs...).
@@ -72,7 +73,7 @@ function property(room: MockRoom): PublicProperty {
 
 /** Mỗi dãy trọ một chủ trọ giả; riêng dãy của chủ trọ mẫu thì là tài khoản chutro@roommate.vn (đăng nhập được) */
 function landlordId(room: MockRoom) {
-  if (SAMPLE_LANDLORD_PROPERTY_IDS.has(room.propertyId)) return SAMPLE_LANDLORD_ID
+  if (isSampleLandlordRoom(room)) return SAMPLE_LANDLORD_ID
   return `0193c0de-4000-7000-8000-${room.propertyId.slice(-12)}`
 }
 
