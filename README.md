@@ -39,13 +39,14 @@ src/
     client.ts       Hàm request() dùng chung: địa chỉ API, gắn token, mã thiết bị, bóc { content }, đổi lỗi thành ApiError, gặp 401 thì làm mới token rồi gửi lại
     errors.ts       Câu báo lỗi theo error.code của backend (chữ nằm ở i18n/locales, mục errors)
     auth.ts         Đăng ký, OTP, đăng nhập, làm mới token, đăng xuất, quên và đổi mật khẩu
-    catalog.ts      Trường, tiện ích (GET /api/campuses, /api/amenities)
+    catalog.ts      Trường, tiện ích, tỉnh và xã/phường (GET /api/campuses, /api/amenities, /api/locations/...)
     rooms.ts        Tìm phòng, bản đồ, chi tiết phòng, hiện số, ước tính chi phí, đánh giá, đặt lịch, mở chat
     saved.ts        Tin đã lưu, phòng đã xem
     appointments.ts Lịch hẹn của người thuê; lịch của chủ trọ (lọc theo trạng thái, khoảng ngày), xác nhận, từ chối, hủy lịch
     chat.ts         Hội thoại, tin nhắn, đã xem, chặn
     realtime.ts     Kết nối SignalR /hubs/realtime: tin mới, "đã xem", tự nối lại
-    reports.ts      Báo cáo tin phòng, báo cáo cuộc trò chuyện
+    reports.ts      Báo cáo tin phòng, cuộc trò chuyện, hồ sơ ở ghép
+    roommates.ts    Tìm bạn ở ghép: hồ sơ, bật/tắt, gợi ý, chi tiết kèm điểm, lời mời, ẩn hồ sơ
     users.ts        Hồ sơ (GET/PUT /api/users/me), đổi email bằng mã xác nhận, tài khoản nhận tiền, xóa tài khoản
     uploads.ts      Tải ảnh: xin chữ ký, nén ảnh, gửi thẳng lên Cloudinary (ảnh đại diện, ảnh chat, ảnh phòng)
     mock/           Dữ liệu giả (tài khoản, phòng, tin đã lưu...), dùng khi chưa nối backend; landlord.ts: phòng nào của chủ trọ mẫu
@@ -67,6 +68,7 @@ src/
     appointments/   Lịch hẹn xem phòng của người thuê: thẻ lịch, hộp hủy lịch
     viewings/       Lịch xem phòng của chủ trọ: thẻ yêu cầu, lịch tuần, thanh chi tiết, hộp từ chối / hủy kèm lý do
     messages/       Tin nhắn: danh sách hội thoại, khung chat, ô soạn tin; useChat.ts giữ trạng thái và nghe realtime
+    roommates/      Tìm bạn ở ghép: 4 mục (gợi ý, lời mời, hồ sơ của tôi, đã ẩn), thẻ gợi ý, chi tiết hồ sơ, hộp mời
   hooks/            useAsync (gọi API, theo dõi đang tải và lỗi, nhớ kết quả gần đây), useMediaQuery
   lib/              Định dạng tiền, khoảng cách, thời gian theo ngôn ngữ; chữ cho giá trị của backend; kiểm tra ô nhập; giới hạn lấy từ SRS; danh sách ngân hàng VietQR (banks.ts); hiệu ứng chuyển trang (viewTransition.ts)
   pages/            Trang giữ chỗ cho màn chưa code, trang 404
@@ -162,6 +164,7 @@ Máy chủ ô bản đồ của OpenStreetMap chỉ cho dùng ít (đồ án, ch
 | `/da-luu` | Phòng đã lưu | Đã code, chỉ Người thuê |
 | `/da-xem` | Phòng đã xem | Đã code, chỉ Người thuê |
 | `/lich-hen` | Lịch hẹn xem phòng | Đã code, chỉ Người thuê (lọc theo trạng thái, hủy lịch kèm lý do, nhắn chủ trọ, đặt lịch khác). `?loc=sap-toi`, `da-ket-thuc`, `cho-xac-nhan`, `da-xac-nhan`, `da-dien-ra`, `bi-tu-choi`, `da-huy`, `het-han` |
+| `/o-ghep` | Tìm bạn ở ghép | Đã code, chỉ Người thuê (gợi ý kèm % hợp nhau, chi tiết 8 tiêu chí, mời, chấp nhận/từ chối/hủy lời mời, hồ sơ của tôi, bật/tắt, ẩn, chặn, báo cáo). `?muc=loi-moi` (`&hop=da-gui`), `ho-so`, `da-an`; `?nguoi=<userId>` mở sẵn hồ sơ một người |
 | `/tin-nhan` | Tin nhắn | Đã code, cần đăng nhập (realtime, đã xem, số chưa đọc, chặn, báo cáo). `?hoi-thoai=<id>` mở thẳng một cuộc trò chuyện |
 | `/chu-tro/day-tro` | Dãy trọ của tôi | Có thiết kế, chưa code (chỉ Chủ trọ) |
 | `/chu-tro/dang-phong` | Đăng phòng | Có thiết kế, chưa code (chỉ Chủ trọ) |
@@ -188,6 +191,22 @@ Máy chủ ô bản đồ của OpenStreetMap chỉ cho dùng ít (đồ án, ch
 - Backend từ chối khi đang ở hoặc đang cho thuê trong lượt thuê còn hoạt động (`ACTIVE_TENANCY`) hoặc còn số dư chia tiền (`OUTSTANDING_BALANCE`); hộp thoại báo lý do và cách gỡ. Sai mật khẩu báo ngay dưới ô.
 - Tài khoản tạo bằng Google/Facebook chưa có mật khẩu: hộp thoại chỉ sang Quên mật khẩu để đặt trước.
 - Xóa xong: về trang chủ kèm thông báo, rồi mới xóa phiên trên trình duyệt (`endDeletedSession`, không gọi đăng xuất vì backend đã thu hồi mọi phiên). Vào lại trang đăng nhập thì thấy câu báo tài khoản đã xóa.
+
+### Tìm bạn ở ghép
+
+- Không có tấm thiết kế riêng: dựng theo kiểu các màn Đã lưu, Lịch hẹn (thẻ kính, Pill, Segmented, FieldSelect).
+- Cần ảnh đại diện và giới tính trong hồ sơ tài khoản (BR-40); thiếu thì màn hiện danh sách còn thiếu và nút sang trang Tài khoản.
+- Lọc cứng (BR-42) và điểm hợp nhau (BR-43, bảng 12.5a) do backend tính. Thẻ gợi ý chỉ có điểm tổng, nên vài lý do ngắn trên thẻ
+  (cùng trường, ngân sách khớp bao nhiêu %, ngày dọn vào gần nhau) được tính ở FE từ thẻ và hồ sơ của mình (`src/lib/roommate.ts`);
+  8 dòng điểm chi tiết nằm ở hộp chi tiết hồ sơ.
+- Lời mời được chấp nhận thành cuộc trò chuyện loại "Bạn ở ghép" ở màn Tin nhắn (lời nhắn kèm lời mời là tin đầu tiên).
+  Lời mời chưa chấp nhận không phải cuộc chat (BR-45): mở bằng link thì báo không tìm thấy kèm nút sang hộp lời mời.
+- "Đã có phòng": gắn một tin đang hiển thị trong số tin đã lưu. Gắn lượt thuê (`tenancyId`) chưa làm được ở web vì chưa có màn lượt thuê;
+  lượt thuê đã gắn từ app vẫn được giữ khi sửa hồ sơ.
+- Dữ liệu giả: 15 người thuê mẫu có hồ sơ quanh 6 trường mẫu (ảnh vẽ ở `public/images/avatars`), chấm điểm bằng bản sao của
+  `RoommateScorer` (`src/api/mock/roommateScorer.ts`). Lần đầu tạo hồ sơ, tối đa 2 người mẫu hợp nhất gửi lời mời để thử hộp "Đã nhận";
+  nhắn tin đầu tiên cho bạn ở ghép mẫu thì họ tự trả lời. Người thuê mẫu `sinhvien@roommate.vn` chưa có ảnh đại diện và giới tính:
+  thêm ở trang Tài khoản trước.
 
 ### Lịch hẹn xem phòng
 
