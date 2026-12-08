@@ -1,4 +1,4 @@
-import type { ProfileGender, User } from '@/types/auth'
+import type { PayoutAccount, ProfileGender, User } from '@/types/auth'
 import type { ChatMessage } from '@/types/chat'
 import type { Appointment } from '@/types/roomDetail'
 import { ApiError } from '../client'
@@ -65,6 +65,8 @@ export type Db = {
   profiles: Record<string, { gender: ProfileGender | null; dateOfBirth: string | null; campusId: string | null; avatarUrl: string | null }>
   /** Mã xác nhận đổi email, theo email mới */
   emailChangeOtps: OtpTicket[]
+  /** Tài khoản nhận tiền theo id người dùng (FR-AUTH-07) */
+  payoutAccounts: Record<string, PayoutAccount>
 }
 
 const KEY = 'roommate.mock.db'
@@ -112,6 +114,7 @@ function seed(): Db {
     blocks: [],
     profiles: {},
     emailChangeOtps: [],
+    payoutAccounts: {},
   }
 }
 
