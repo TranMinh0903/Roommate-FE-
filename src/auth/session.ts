@@ -13,6 +13,7 @@ import { useSyncExternalStore } from 'react'
 import type { AuthResponse, User } from '@/types/auth'
 import { logout as logoutApi, logoutAll as logoutAllApi, refreshTokens } from '@/api/auth'
 import { ApiError, configureAuth } from '@/api/client'
+import { lockReason } from '@/api/errors'
 import { parseUtc } from '@/lib/format'
 
 export interface Session {
@@ -23,11 +24,16 @@ export interface Session {
   user: User
 }
 
-/** Lý do phiên vừa kết thúc, để trang đăng nhập báo cho người dùng */
-export type EndReason = 'expired' | 'logout' | 'logout-all'
+/**
+ * Lý do phiên vừa kết thúc, để trang đăng nhập báo cho người dùng.
+ * revoked: backend thu hồi phiên (đổi hoặc đặt lại mật khẩu ở thiết bị khác, refresh token bị dùng lại: SESSION_REVOKED).
+ * locked: Admin khóa tài khoản (ACCOUNT_LOCKED), kèm lý do nếu có.
+ */
+export type EndReason = 'expired' | 'revoked' | 'locked' | 'logout' | 'logout-all'
 
 const KEY = 'roommate.session'
 const END_KEY = 'roommate.session.ended'
+const END_DETAIL_KEY = 'roommate.session.ended.detail'
 const LOCK = 'roommate.refresh'
 const EARLY_MS = 30_000
 
@@ -101,9 +107,11 @@ export function startSession(auth: AuthResponse): Session {
   return session
 }
 
-function endSession(reason: EndReason) {
+function endSession(reason: EndReason, detail?: string | null) {
   try {
     sessionStorage.setItem(END_KEY, reason)
+    if (detail) sessionStorage.setItem(END_DETAIL_KEY, detail)
+    else sessionStorage.removeItem(END_DETAIL_KEY)
   } catch {
     // bỏ qua
   }
@@ -119,9 +127,19 @@ export function peekEndReason(): EndReason | null {
   }
 }
 
+/** Chi tiết kèm lý do kết thúc phiên (hiện chỉ có lý do khóa tài khoản) */
+export function peekEndDetail(): string | null {
+  try {
+    return sessionStorage.getItem(END_DETAIL_KEY)
+  } catch {
+    return null
+  }
+}
+
 export function clearEndReason() {
   try {
     sessionStorage.removeItem(END_KEY)
+    sessionStorage.removeItem(END_DETAIL_KEY)
   } catch {
     // bỏ qua
   }
@@ -165,9 +183,10 @@ async function doRefresh(failedToken?: string): Promise<Session | null> {
   try {
     return startSession(await refreshTokens(latest.refreshToken))
   } catch (error) {
-    // Backend từ chối (4xx): phiên hết thật. Lỗi mạng, lỗi máy chủ: giữ phiên, lần sau thử lại
+    // Backend từ chối (4xx): phiên hết thật, ghi đúng lý do. Lỗi mạng, lỗi máy chủ: giữ phiên, lần sau thử lại
     if (error instanceof ApiError && error.status >= 400 && error.status < 500) {
-      endSession('expired')
+      if (error.code === 'ACCOUNT_LOCKED') endSession('locked', lockReason(error.serverMessage))
+      else endSession(error.code === 'SESSION_REVOKED' ? 'revoked' : 'expired')
       return null
     }
     throw error
@@ -187,13 +206,8 @@ async function getAccessToken(): Promise<string | null> {
 
 configureAuth({
   getAccessToken,
-  refresh: async (failedToken) => {
-    try {
-      return (await refreshSession(failedToken))?.accessToken ?? null
-    } catch {
-      return null
-    }
-  },
+  // Lỗi mạng khi làm mới thì ném ra để request báo "mất kết nối" (phiên vẫn giữ), không báo nhầm là hết phiên
+  refresh: async (failedToken) => (await refreshSession(failedToken))?.accessToken ?? null,
 })
 
 /** Đăng xuất thiết bị này. Backend lỗi cũng vẫn xóa phiên trên trình duyệt */

@@ -4,6 +4,7 @@ import { useLocation } from 'react-router-dom'
 import { Link } from '@/components/nav/AppLink'
 import { useAppNavigate } from '@/components/nav/useAppNavigate'
 import { useTranslation } from 'react-i18next'
+import type { OtpSent } from '@/types/auth'
 import { paths } from '@/routes'
 import { forgotPassword, resetPassword } from '@/api/auth'
 import { ApiError, USE_MOCK } from '@/api/client'
@@ -13,7 +14,7 @@ import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { runCardTransition, shakeCard } from '@/lib/viewTransition'
 import { AuthLayout } from './AuthLayout'
-import { formatSeconds, useCountdown, withMinutes, type SentCode } from './useCountdown'
+import { formatSeconds, useCountdown } from './useCountdown'
 import styles from './Auth.module.css'
 
 // Quên mật khẩu (FR-AUTH-03): nhập email hoặc số điện thoại → mã gửi về email của tài khoản → nhập mã và mật khẩu mới.
@@ -25,7 +26,7 @@ export default function ForgotPasswordPage() {
   const location = useLocation()
   const [account, setAccount] = useState(() => (location.state as { account?: string } | null)?.account ?? '')
   const [accountError, setAccountError] = useState<string | null>(null)
-  const [sent, setSent] = useState<SentCode | null>(null)
+  const [sent, setSent] = useState<OtpSent | null>(null)
   const [code, setCode] = useState('')
   const [codeError, setCodeError] = useState<string | null>(null)
   const [password, setPassword] = useState('')
@@ -33,6 +34,8 @@ export default function ForgotPasswordPage() {
   const [formError, setFormError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const resendIn = useCountdown(sent?.resendAvailableAt ?? null)
+  // Mã OTP chỉ sống 60 giây (Otp.ValiditySeconds ở backend): đếm ngược theo expiresAt, hết hạn thì nhắc gửi lại
+  const validIn = useCountdown(sent?.expiresAt ?? null)
 
   async function send(event?: FormEvent<HTMLFormElement>) {
     event?.preventDefault()
@@ -48,7 +51,7 @@ export default function ForgotPasswordPage() {
     setFormError(null)
     setBusy(true)
     try {
-      const result = withMinutes(await forgotPassword(account.trim()))
+      const result = await forgotPassword(account.trim())
       // Lần đầu gửi mã: sang bước nhập mã với hiệu ứng; bấm Gửi lại thì chỉ cập nhật
       if (sent) setSent(result)
       else runCardTransition('forward', () => flushSync(() => setSent(result)))
@@ -77,13 +80,11 @@ export default function ForgotPasswordPage() {
     } catch (error) {
       shakeCard()
       if (error instanceof ApiError && error.code.startsWith('OTP_')) setCodeError(error.message)
-      else if (error instanceof ApiError && (error.code === 'PASSWORD_UNCHANGED' || error.fieldErrors.newPassword)) setPasswordError(error.code === 'PASSWORD_UNCHANGED' ? error.message : error.fieldErrors.newPassword[0])
+      else if (error instanceof ApiError && error.fieldErrors.newPassword) setPasswordError(error.fieldErrors.newPassword[0])
       else setFormError(error instanceof Error ? error.message : String(error))
       setBusy(false)
     }
   }
-
-  const minutes = sent?.validMinutes ?? 5
 
   return (
     <AuthLayout title={t('auth.forgot.title')}>
@@ -115,7 +116,7 @@ export default function ForgotPasswordPage() {
           <div className={styles.head}>
             <h1 className={styles.h1}>{t('auth.forgot.resetTitle')}</h1>
             <p className={styles.sub}>
-              {t('auth.otp.sentTo')} <b>{maskEmail(sent.email)}</b>. {t('auth.otp.validFor', { count: minutes })}
+              {t('auth.otp.sentTo')} <b>{maskEmail(sent.email)}</b>. {validIn > 0 ? t('auth.otp.validIn', { time: formatSeconds(validIn) }) : t('auth.otp.expired')}
             </p>
           </div>
           {formError && (
