@@ -5,6 +5,7 @@ import type { GuestFrequency, PreferredGender, RoommateRequestStatus, SleepSched
 import { ApiError } from '../client'
 import { APPOINTMENT_LIFECYCLE, DELETED_ACCOUNT_REUSE_HOURS } from '@/lib/rules'
 import { mockRooms } from './data'
+import { buildListingSeed, type MockListing, type MockProperty } from './listingSeed'
 
 // "Cơ sở dữ liệu" của chế độ dữ liệu giả: tài khoản, phiên đăng nhập, tin đã lưu, phòng đã xem, lịch hẹn, tin nhắn.
 // Lưu ở localStorage để tải lại trang vẫn còn đăng nhập. Xóa key `roommate.mock.db` (hoặc gọi resetMockDb trong Console) để làm lại từ đầu.
@@ -154,6 +155,14 @@ export type Db = {
   roommatesSeeded?: boolean
   /** Người đã nhận lời mời mẫu (sau lần đầu tạo hồ sơ) */
   roommateInvitesSeeded?: string[]
+  /**
+   * Dãy trọ và phòng do chủ trọ quản lý (src/api/mock/listings.ts). Có sẵn hai dãy của chủ trọ mẫu (src/api/mock/listingSeed.ts);
+   * tìm kiếm, chi tiết phòng, đặt lịch đọc phòng của các dãy này từ đây thay cho phòng sinh sẵn trong data.ts.
+   */
+  listingProperties: MockProperty[]
+  listingRooms: MockListing[]
+  /** Lượt xem, lượt bấm Hiện số của phòng trong listingRooms (thống kê FR-LIST-08); viewer: "u:<id>" hoặc "d:<mã thiết bị>" */
+  roomEvents: { roomId: string; type: 'View' | 'PhoneReveal'; viewer: string; at: string }[]
 }
 
 const KEY = 'roommate.mock.db'
@@ -205,6 +214,11 @@ function seed(): Db {
     deletedUsers: [],
     roommateProfiles: {},
     roommateHidden: [],
+    ...(() => {
+      const listings = buildListingSeed(SAMPLE_LANDLORD_ID)
+      return { listingProperties: listings.properties, listingRooms: listings.rooms }
+    })(),
+    roomEvents: [],
   }
 }
 

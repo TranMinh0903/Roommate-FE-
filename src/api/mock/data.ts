@@ -1,4 +1,4 @@
-import type { Amenity, Campus, GenderRestriction, Province, RoomStatus, RoomSummary, RoomType, Ward } from '@/types/room'
+import type { Amenity, ApprovalStatus, Campus, GenderRestriction, Province, RoomStatus, RoomSummary, RoomType, Ward } from '@/types/room'
 
 // Dữ liệu giả để dựng giao diện khi chưa nối backend. Cấu trúc giống hệt dữ liệu backend trả về.
 // Tọa độ trường lấy gần đúng; phòng, giá, khoảng cách đều là số mẫu, sinh ngẫu nhiên nhưng cố định giữa các lần tải.
@@ -87,6 +87,8 @@ export type MockRoom = RoomSummary & {
   hasCurfew: boolean
   sharedWithLandlord: boolean
   allowPets: boolean
+  /** Trạng thái duyệt; phòng sinh sẵn không ghi là Đã duyệt. Phòng do chủ trọ đăng (src/api/mock/landlord.ts) mới có đủ các trạng thái */
+  approvalStatus?: ApprovalStatus
 }
 
 // ---- Sinh phòng giả ----

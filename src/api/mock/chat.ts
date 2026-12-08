@@ -6,7 +6,7 @@ import { emitRealtime } from '../realtimeBus'
 import { mockRooms, type MockRoom } from './data'
 import { invalid, simulate } from './delay'
 import { mutate, read, requireRole, SAMPLE_LANDLORD_ID, SAMPLE_TENANT_ID, SAMPLE_VIEWERS, userOf, type Db, type MockConversation } from './db'
-import { sampleLandlordRooms } from './landlord'
+import { isDeletedRoom, readMockRoom, sampleLandlordRooms } from './landlord'
 import { isSampleRoommate, SAMPLE_ROOMMATE_REPLY } from './roommateSeed'
 import { detailOf } from './rooms'
 import { isUploadedImageUrl } from './uploads'
@@ -24,8 +24,14 @@ const MINUTE = 60_000
 
 type OldConversation = { id: string; roomId: string; tenantId: string }
 
+/** Phòng của hội thoại, kể cả phòng chủ trọ đã xóa (thẻ phòng vẫn hiện, ghi là không còn); hội thoại ở ghép không có phòng */
 function roomOf(roomId: string | null): MockRoom | undefined {
-  return roomId ? mockRooms.find((r) => r.id === roomId) : undefined
+  return roomId ? readMockRoom(roomId, true) : undefined
+}
+
+/** Phòng mở được như trang chi tiết: Đã duyệt, không Ẩn, chưa xóa */
+function isOpenable(room: MockRoom): boolean {
+  return (room.approvalStatus ?? 'Approved') === 'Approved' && room.status !== 'Hidden' && !read((data) => isDeletedRoom(data, room.id))
 }
 
 function landlordOf(room: MockRoom): PersonSummary {
@@ -169,7 +175,7 @@ function personOf(data: Db, c: MockConversation | undefined, userId: string): Pe
 function roomCard(roomId: string | null): ChatRoomCard | null {
   const room = roomOf(roomId)
   if (!room) return null
-  return { id: room.id, title: room.title, coverImageUrl: room.coverImageUrl, monthlyRent: room.monthlyRent, status: room.status, isAvailable: room.status !== 'Hidden' }
+  return { id: room.id, title: room.title, coverImageUrl: room.coverImageUrl, monthlyRent: room.monthlyRent, status: room.status, isAvailable: isOpenable(room) }
 }
 
 function toConversation(data: Db, c: MockConversation, userId: string): Conversation {
@@ -200,7 +206,7 @@ export function mockStartConversation(roomId: string, token: string | null): Pro
   return simulate(() => {
     const user = requireRole(token, 'Tenant')
     const room = roomOf(roomId)
-    if (!room || room.status === 'Hidden') throw new ApiError(404, 'ROOM_NOT_FOUND')
+    if (!room || !isOpenable(room)) throw new ApiError(404, 'ROOM_NOT_FOUND')
     return mutate((data) => {
       prepare(data)
       const existing = data.conversations.find((c) => c.roomId === roomId && c.userAId === user.id)

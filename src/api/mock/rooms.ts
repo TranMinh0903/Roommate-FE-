@@ -2,14 +2,17 @@ import type { PagedResult } from '@/types/api'
 import type { Appointment, CostEstimate, CostLine, FeeBillingType, PublicProperty, Review, RoomDetail, RoomReviews, SavedRoom, WaterBillingType } from '@/types/roomDetail'
 import { APPOINTMENT, COST, REVIEW_PAGE_SIZE, SAVED_MAX, VIEWED_MAX } from '@/lib/rules'
 import { ApiError } from '../client'
-import { amenities, campuses, mockRooms, type MockRoom } from './data'
+import { getDeviceId } from '../client'
+import { amenities, campuses, type MockRoom } from './data'
 import { invalid, simulate } from './delay'
-import { mutate, read, requireRole, settleAppointments, userOf } from './db'
-import { isSampleLandlordRoom, SAMPLE_LANDLORD_ID } from './landlord'
+import { mutate, read, requireRole, settleAppointments, userOf, type Db } from './db'
+import { activeListing, activeProperty, allMockRooms, findMockRoom, isDeletedRoom, ownerOf } from './landlord'
+import { wardInfo } from './locations'
 import { toCard, travelTo } from './search'
 
 // Bản giả của trang chi tiết phòng, đánh giá, ước tính chi phí, lưu tin, lịch hẹn (RoomSearchService.cs, ReviewService.cs...).
-// Thông tin dãy trọ, chủ trọ, đánh giá sinh theo mã phòng nên lần nào mở cũng giống nhau.
+// Phòng sinh sẵn: thông tin dãy trọ, chủ trọ, đánh giá sinh theo mã phòng nên lần nào mở cũng giống nhau.
+// Phòng do chủ trọ quản lý (src/api/mock/landlord.ts): lấy đúng dữ liệu chủ trọ đã nhập (mô tả, ảnh, giá điện nước của dãy...).
 
 /** Số ngẫu nhiên cố định theo một chuỗi (mã phòng, mã dãy trọ) */
 function seededFrom(text: string) {
@@ -23,9 +26,10 @@ function seededFrom(text: string) {
   }
 }
 
+/** Phòng mở được: Đã duyệt và không Ẩn (SearchRepositories.GetOpenableRoomAsync); phòng Đã cho thuê vẫn mở được */
 function findRoom(id: string): MockRoom {
-  const room = mockRooms.find((r) => r.id === id)
-  if (!room || room.status === 'Hidden') throw new ApiError(404, 'ROOM_NOT_FOUND')
+  const room = read((data) => findMockRoom(data, id))
+  if (!room || (room.approvalStatus ?? 'Approved') !== 'Approved' || room.status === 'Hidden') throw new ApiError(404, 'ROOM_NOT_FOUND')
   return room
 }
 
@@ -41,6 +45,12 @@ const OWNER_FULL_NAMES: Record<string, string> = {
 }
 
 function property(room: MockRoom): PublicProperty {
+  const own = read((data) => activeProperty(data, room.propertyId))
+  if (own) {
+    const { landlordId: _l, deletedAt: _d, createdAt: _c, updatedAt: _u, ...fees } = own
+    const ward = wardInfo(own.wardId)
+    return { ...fees, wardName: ward?.wardName ?? room.wardName, provinceCode: ward?.provinceCode ?? '79', provinceName: ward?.provinceName ?? room.provinceName }
+  }
   const rand = seededFrom(room.propertyId)
   const pick = <T,>(list: readonly T[]) => list[Math.floor(rand() * list.length)]
   const water: WaterBillingType = pick(['PerPerson', 'PerPerson', 'PerCubicMeter', 'FixedPerRoom'] as const)
@@ -71,10 +81,14 @@ function property(room: MockRoom): PublicProperty {
   }
 }
 
-/** Mỗi dãy trọ một chủ trọ giả; riêng dãy của chủ trọ mẫu thì là tài khoản chutro@roommate.vn (đăng nhập được) */
+/** Mỗi dãy trọ sinh sẵn một chủ trọ giả; dãy trong db (của chủ trọ mẫu hay chủ trọ tự đăng ký) là tài khoản đăng nhập được */
 function landlordId(room: MockRoom) {
-  if (isSampleLandlordRoom(room)) return SAMPLE_LANDLORD_ID
-  return `0193c0de-4000-7000-8000-${room.propertyId.slice(-12)}`
+  return read((data) => ownerOf(data, room)) ?? `0193c0de-4000-7000-8000-${room.propertyId.slice(-12)}`
+}
+
+/** Tên chủ trọ của dãy trọ trong db */
+function landlordName(id: string): string | null {
+  return read((data) => data.users.find((u) => u.id === id)?.fullName ?? null)
 }
 
 function description(room: MockRoom, p: PublicProperty): string {
@@ -97,25 +111,27 @@ function description(room: MockRoom, p: PublicProperty): string {
 export function detailOf(room: MockRoom, isSaved: boolean): RoomDetail {
   const p = property(room)
   const index = Number(room.id.slice(-3)) - 1
-  const images = Array.from({ length: 5 }, (_, i) => ({
+  const own = read((data) => activeListing(data, room.id))
+  const images = own?.images ?? Array.from({ length: 5 }, (_, i) => ({
     publicId: `mock/${room.id}/${i}`,
     url: `/images/rooms/room-${((index + i) % 6) + 1}.jpg`,
   }))
-  const siblings = mockRooms.filter((r) => r.propertyId === room.propertyId)
+  const siblings = read(allMockRooms).filter((r) => r.propertyId === room.propertyId && (r.approvalStatus ?? 'Approved') === 'Approved')
   const reviewed = siblings.filter((r) => r.ratingCount > 0)
   const owner = room.propertyName.split(' ').slice(-2).join(' ')
+  const ownerId = landlordId(room)
   return {
     id: room.id,
     title: room.title,
-    roomCode: `P${String(index + 1).padStart(3, '0')}`,
+    roomCode: own ? own.roomCode : `P${String(index + 1).padStart(3, '0')}`,
     roomType: room.roomType,
     areaM2: room.areaM2,
-    floor: room.roomType === 'WholeHouse' ? null : 1 + (index % 4),
+    floor: own ? own.floor : room.roomType === 'WholeHouse' ? null : 1 + (index % 4),
     maxOccupants: room.maxOccupants,
     genderRestriction: room.genderRestriction,
     monthlyRent: room.monthlyRent,
-    deposit: room.monthlyRent,
-    description: description(room, p),
+    deposit: own ? own.deposit : room.monthlyRent,
+    description: own ? own.description : description(room, p),
     images,
     amenities: amenities.filter((a) => room.amenityIds.includes(a.id)),
     status: room.status,
@@ -127,11 +143,11 @@ export function detailOf(room: MockRoom, isSaved: boolean): RoomDetail {
     updatedAt: room.updatedAt,
     property: p,
     landlord: {
-      id: landlordId(room),
-      fullName: OWNER_FULL_NAMES[owner] ?? owner,
+      id: ownerId,
+      fullName: landlordName(ownerId) ?? OWNER_FULL_NAMES[owner] ?? owner,
       avatarUrl: null,
       joinedAt: '2024-03-12T02:00:00Z',
-      activeListings: siblings.length + 2,
+      activeListings: activeListingsOf(ownerId) ?? siblings.length + 2,
       ratingAverage: reviewed.length ? Math.round((reviewed.reduce((s, r) => s + r.ratingAverage, 0) / reviewed.length) * 10) / 10 : 0,
       ratingCount: reviewed.reduce((s, r) => s + r.ratingCount, 0),
     },
@@ -140,6 +156,32 @@ export function detailOf(room: MockRoom, isSaved: boolean): RoomDetail {
       .filter((t) => t !== null)
       .sort((a, b) => a.straightLineMeters - b.straightLineMeters),
   }
+}
+
+/** Số tin đang hiển thị của chủ trọ có dãy trong db; chủ trọ giả thì null */
+function activeListingsOf(ownerId: string): number | null {
+  return read((data) => {
+    if (!data.listingProperties.some((p) => p.landlordId === ownerId)) return null
+    return allMockRooms(data).filter(
+      (r) => ownerOf(data, r) === ownerId && r.approvalStatus === 'Approved' && (r.status === 'Available' || r.status === 'AvailableSoon'),
+    ).length
+  })
+}
+
+/**
+ * Ghi lượt xem hoặc lượt bấm Hiện số của phòng trong db (thống kê FR-LIST-08). BR-26: cùng người (hoặc cùng thiết bị khi là khách)
+ * xem trong 24 giờ chỉ tính một lần; chủ trọ xem tin của mình không tính. BR-25: mỗi lần bấm Hiện số đều tính.
+ */
+function recordEvent(data: Db, roomId: string, type: 'View' | 'PhoneReveal', userId: string | null) {
+  const own = activeListing(data, roomId)
+  if (!own) return
+  if (userId && activeProperty(data, own.propertyId)?.landlordId === userId) return
+  const viewer = userId ? `u:${userId}` : `d:${getDeviceId()}`
+  const now = Date.now()
+  if (type === 'View' && data.roomEvents.some((e) => e.roomId === roomId && e.type === 'View' && e.viewer === viewer && now - Date.parse(e.at) < 86_400_000)) return
+  // Chỉ giữ 30 ngày như bảng room_events của backend
+  data.roomEvents = data.roomEvents.filter((e) => now - Date.parse(e.at) < 30 * 86_400_000)
+  data.roomEvents.push({ roomId, type, viewer, at: new Date(now).toISOString() })
 }
 
 /** Người đang đăng nhập (nếu có) mà không báo lỗi: trang chi tiết không cần đăng nhập */
@@ -155,9 +197,13 @@ export function mockRoomDetail(id: string, token: string | null): Promise<RoomDe
   return simulate(() => {
     const room = findRoom(id)
     const user = optionalUser(token)
-    if (!user) return detailOf(room, false)
+    if (!user) {
+      mutate((data) => recordEvent(data, id, 'View', null))
+      return detailOf(room, false)
+    }
     // BR-26: ghi lượt xem vào lịch sử của người đang đăng nhập
     const saved = mutate((data) => {
+      recordEvent(data, id, 'View', user.id)
       const list = (data.viewed[user.id] ?? []).filter((v) => v.roomId !== id)
       data.viewed[user.id] = [{ roomId: id, at: new Date().toISOString() }, ...list].slice(0, VIEWED_MAX)
       return (data.saved[user.id] ?? []).some((s) => s.roomId === id)
@@ -168,8 +214,9 @@ export function mockRoomDetail(id: string, token: string | null): Promise<RoomDe
 
 export function mockRevealPhone(id: string, token: string | null): Promise<{ phone: string }> {
   return simulate(() => {
-    requireRole(token, 'Tenant')
+    const user = requireRole(token, 'Tenant')
     const room = findRoom(id)
+    mutate((data) => recordEvent(data, id, 'PhoneReveal', user.id))
     const n = String(Number.parseInt(room.propertyId.slice(-6), 10) * 7919).padStart(8, '0').slice(-8)
     return { phone: `+849${n}` }
   }, 300)
@@ -314,11 +361,16 @@ export function mockCreateAppointment(roomId: string, token: string | null, sche
 
 // ---- Tin đã lưu, phòng đã xem ----
 
+/** Tin đã gỡ hoặc ngừng hiển thị vẫn nằm trong danh sách, isAvailable = false (BR-37, RoomSearchService.IsOpenable) */
 function toSaved(entries: { roomId: string; at: string }[]): SavedRoom[] {
-  return entries.flatMap(({ roomId, at }) => {
-    const room = mockRooms.find((r) => r.id === roomId)
-    return room ? [{ room: toCard(room, null), isAvailable: room.status !== 'Hidden', at }] : []
-  })
+  return read((data) =>
+    entries.flatMap(({ roomId, at }) => {
+      const room = findMockRoom(data, roomId, true)
+      if (!room) return []
+      const openable = !isDeletedRoom(data, roomId) && (room.approvalStatus ?? 'Approved') === 'Approved' && room.status !== 'Hidden'
+      return [{ room: toCard(room, null), isAvailable: openable, at }]
+    }),
+  )
 }
 
 export function mockSavedRooms(token: string | null): Promise<SavedRoom[]> {
