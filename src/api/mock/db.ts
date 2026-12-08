@@ -163,6 +163,8 @@ export type Db = {
   listingRooms: MockListing[]
   /** Lượt xem, lượt bấm Hiện số của phòng trong listingRooms (thống kê FR-LIST-08); viewer: "u:<id>" hoặc "d:<mã thiết bị>" */
   roomEvents: { roomId: string; type: 'View' | 'PhoneReveal'; viewer: string; at: string }[]
+  /** Lần dùng AI viết mô tả (thời điểm), theo id chủ trọ: hạn mức 10 lượt mỗi ngày (BR-70, src/api/mock/ai.ts) */
+  aiDescriptionUses: Record<string, string[]>
 }
 
 const KEY = 'roommate.mock.db'
@@ -219,6 +221,7 @@ function seed(): Db {
       return { listingProperties: listings.properties, listingRooms: listings.rooms }
     })(),
     roomEvents: [],
+    aiDescriptionUses: {},
   }
 }
 

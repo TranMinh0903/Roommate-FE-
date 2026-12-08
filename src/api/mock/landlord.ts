@@ -125,3 +125,23 @@ export function ownerOf(data: Db, room: MockRoom): string | null {
 export function readMockRoom(id: string, includeDeleted = false): MockRoom | undefined {
   return read((data) => findMockRoom(data, id, includeDeleted))
 }
+
+/**
+ * Bản nháp mẫu của chủ trọ mẫu. Bản nháp tin đăng nằm ở trình duyệt chứ không ở dữ liệu giả hay backend (FR-LIST-03,
+ * src/features/listing/drafts.ts); ở chế độ dữ liệu giả, lần đầu chủ trọ mẫu mở danh sách bản nháp thì có sẵn bản này
+ * (phòng P301 đã nhập thông tin nhưng chưa có ảnh) để Dãy trọ của tôi có đủ trạng thái "Nháp" như thiết kế.
+ */
+export const SAMPLE_DRAFT = {
+  landlordId: SAMPLE_LANDLORD_ID,
+  propertyId: '0193c0de-1000-7000-8000-000000000021',
+  room: {
+    title: 'Phòng gác lửng có ban công nhỏ, gần chợ',
+    roomCode: 'P301',
+    floor: '3',
+    areaM2: '24',
+    maxOccupants: 2,
+    monthlyRent: '3000000',
+    deposit: '3000000',
+    amenityIds: [1, 3, 13],
+  },
+} as const

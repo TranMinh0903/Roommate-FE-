@@ -5,7 +5,7 @@ import { PageShell } from '@/components/layout/PageShell'
 import { Button } from '@/components/ui/Button'
 import styles from './PlaceholderPage.module.css'
 
-export type PlaceholderKey = 'newListing' | 'guide' | 'terms' | 'privacy' | 'support' | 'rules'
+export type PlaceholderKey = 'guide' | 'terms' | 'privacy' | 'support' | 'rules'
 
 // Trang giữ chỗ cho những màn đã có thiết kế nhưng chưa code (tên tấm thiết kế ghi ở mục placeholder trong file ngôn ngữ).
 export default function PlaceholderPage({ page }: { page: PlaceholderKey }) {

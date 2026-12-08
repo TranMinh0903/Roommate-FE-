@@ -23,11 +23,15 @@ import { Icon } from '@/components/ui/Icon'
 import { Pill, Segmented } from '@/components/ui/Pill'
 import { toast } from '@/components/ui/toast'
 import { AccountNav } from '@/features/account/AccountNav'
+import { DraftRow } from '@/features/listing/DraftRow'
+import { removeDraft, saveDraft, useDrafts, type ListingDraft } from '@/features/listing/drafts'
+import { copyRoomDraft } from '@/features/listing/roomDraft'
 import { PropertyDialog } from './PropertyDialog'
 import { RoomRow, RoomRowSkeleton } from './RoomRow'
 import { UpcomingViewings } from './UpcomingViewings'
 import { feeSummary, FILTER_SLUG, FILTERS, fullAddress, inFilter, needsAction, roomCodeOf, type RoomFilter } from './roomInfo'
 import styles from './PropertiesPage.module.css'
+import rowStyles from './RoomRow.module.css'
 
 // Dãy trọ của tôi (FR-LIST-01, FR-LIST-04 đến FR-LIST-06, FR-LIST-08; thiết kế QuanLyPhong).
 // Cột trái: các dãy trọ (thanh tỉ lệ đã cho thuê), Thêm dãy trọ, Lịch xem sắp tới. Bên phải: dãy đang chọn với bảng giá chung,
@@ -64,6 +68,9 @@ export default function PropertiesPage() {
   const [busyRoom, setBusyRoom] = useState<string | null>(null)
   const [propertyDialog, setPropertyDialog] = useState<LandlordProperty | 'new' | null>(null)
   const [deleting, setDeleting] = useState<LandlordRoom | null>(null)
+  const [deletingDraft, setDeletingDraft] = useState<ListingDraft | null>(null)
+  // Bản nháp lưu ở trình duyệt (Đăng phòng, Nhân bản phòng): hiện như phòng "Nháp" trong dãy của nó
+  const drafts = useDrafts(user.id)
   const [deleteBusy, setDeleteBusy] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [now, setNow] = useState(() => Date.now())
@@ -121,6 +128,11 @@ export default function PropertiesPage() {
 
   const rooms = current ? allRooms.filter((r) => r.propertyId === current.id) : []
   const shownRooms = rooms.filter((r) => inFilter(r, filter))
+  const roomDrafts = current ? drafts.filter((d) => d.propertyId === current.id) : []
+  // Bản nháp chưa có dãy (đang khai báo dãy mới) hoặc dãy đã xóa: hiện riêng ở cột trái để không bị quên
+  const orphanDrafts = drafts.filter((d) => !d.propertyId || !allProperties.some((p) => p.id === d.propertyId))
+  // Bản nháp thuộc nhóm Tất cả và Cần sửa (thiết kế QuanLyPhong)
+  const shownDrafts = filter === 'all' || filter === 'fix' ? roomDrafts : []
   const roomIds = rooms.map((r) => r.id).join(',')
 
   // Thống kê từng phòng của dãy đang xem (GET /rooms/{id}/stats, gọi song song); phòng lỗi thì hiện "–"
@@ -208,6 +220,29 @@ export default function PropertiesPage() {
     }
   }
 
+  /** FR-LIST-07: nhân bản phòng thành bản nháp mới cùng dãy trên máy này (không chép ảnh) */
+  function duplicate(room: LandlordRoom) {
+    const at = new Date().toISOString()
+    const code = roomCodeOf(room)
+    const draft: ListingDraft = {
+      id: crypto.randomUUID(),
+      propertyId: room.propertyId,
+      newProperty: null,
+      room: copyRoomDraft(room),
+      step: 2,
+      seen: 4,
+      copiedFrom: code,
+      createdAt: at,
+      savedAt: at,
+    }
+    if (!saveDraft(user.id, draft)) {
+      toast(t('listing.draftFailed'), { tone: 'error' })
+      return
+    }
+    update({ [FILTER_PARAM]: null })
+    toast(t('properties.toast.duplicated', { code: draft.room.roomCode || code, from: code }), { tone: 'success' })
+  }
+
   function savedProperty(property: LandlordProperty, created: boolean) {
     setPropertyChanges((prev) => ({ ...prev, [property.id]: property }))
     setPropertyDialog(null)
@@ -236,9 +271,10 @@ export default function PropertiesPage() {
   const pendingViewings = (appointments.data ?? []).filter((a) => roomSet.has(a.roomId) && displayStatus(a, now) === 'Pending').length
   const rejected = rooms.filter((r) => needsAction(r, now) === 'rejected').length
   const toConfirm = rooms.filter((r) => needsAction(r, now) === 'confirm').length
-  const todo = rejected + toConfirm
+  const todo = rejected + roomDrafts.length + toConfirm
   const todoParts = [
     rejected && t('properties.kpi.rejected', { count: rejected }),
+    roomDrafts.length && t('properties.kpi.drafts', { count: roomDrafts.length }),
     toConfirm && t('properties.kpi.toConfirm', { count: toConfirm }),
   ].filter(Boolean)
   const number = (n: number | null) => (n === null ? '–' : n.toLocaleString(currentLocale()))
@@ -340,7 +376,7 @@ export default function PropertiesPage() {
             {FILTERS.map((f) => (
               <Pill key={f} on={f === filter} className={styles.chip} onClick={() => update({ [FILTER_PARAM]: FILTER_SLUG[f] || null })}>
                 {t(`properties.filters.${f}`)}
-                <span className={styles.count}>{rooms.filter((r) => inFilter(r, f)).length}</span>
+                <span className={styles.count}>{rooms.filter((r) => inFilter(r, f)).length + (f === 'all' || f === 'fix' ? roomDrafts.length : 0)}</span>
               </Pill>
             ))}
           </div>
@@ -361,8 +397,11 @@ export default function PropertiesPage() {
           <span>{t('properties.period.days', { count: period })}</span>
           <span />
         </div>
-        {shownRooms.length ? (
+        {shownRooms.length || shownDrafts.length ? (
           <ul className={styles.rows}>
+            {shownDrafts.map((d) => (
+              <DraftRow key={d.id} draft={d} onDelete={setDeletingDraft} />
+            ))}
             {shownRooms.map((room) => (
               <RoomRow
                 key={room.id}
@@ -378,12 +417,25 @@ export default function PropertiesPage() {
                   setDeleteError(null)
                   setDeleting(r)
                 }}
+                menuItems={(close) => (
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={rowStyles.menuItem}
+                    onClick={() => {
+                      close()
+                      duplicate(room)
+                    }}
+                  >
+                    <Icon name="plus" size={16} /> {t('properties.row.duplicate')}
+                  </button>
+                )}
               />
             ))}
           </ul>
         ) : (
           <div className={styles.state}>
-            {rooms.length ? (
+            {rooms.length || roomDrafts.length ? (
               <span>{t('properties.noneInFilter')}</span>
             ) : (
               <>
@@ -435,6 +487,19 @@ export default function PropertiesPage() {
             <Button variant="outline" iconLeft="plus" className={styles.addProperty} onClick={() => setPropertyDialog('new')}>
               {t('properties.addProperty')}
             </Button>
+            {properties.data && orphanDrafts.length > 0 && (
+              <div className={styles.orphans}>
+                <h3>{t('properties.draft.orphans', { count: orphanDrafts.length })}</h3>
+                <ul>
+                  {orphanDrafts.map((d) => (
+                    <li key={d.id}>
+                      <span>{d.room.title.trim() || d.newProperty?.name.trim() || t('properties.draft.noTitle')}</span>
+                      <Link to={`${paths.host.newListing}?nhap=${d.id}`}>{t('properties.draft.continue')}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <UpcomingViewings appointments={appointments.data} rooms={allRooms} now={now} error={Boolean(appointments.error)} />
           </aside>
 
@@ -476,6 +541,32 @@ export default function PropertiesPage() {
             {deleteError}
           </p>
         )}
+      </Dialog>
+
+      <Dialog
+        open={deletingDraft !== null}
+        onClose={() => setDeletingDraft(null)}
+        title={t('properties.draft.deleteTitle', { code: deletingDraft?.room.roomCode.trim() || t('listing.thisRoom') })}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setDeletingDraft(null)}>
+              {t('common.cancel')}
+            </Button>
+            <Button
+              variant="danger"
+              iconLeft="trash"
+              onClick={() => {
+                if (deletingDraft) removeDraft(user.id, deletingDraft.id)
+                setDeletingDraft(null)
+                toast(t('properties.draft.deleted'), { tone: 'success' })
+              }}
+            >
+              {t('properties.draft.delete')}
+            </Button>
+          </>
+        }
+      >
+        <p className={styles.dialogText}>{t('properties.draft.deleteText')}</p>
       </Dialog>
     </PageShell>
   )

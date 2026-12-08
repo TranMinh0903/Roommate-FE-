@@ -48,6 +48,7 @@ src/
     reports.ts      Báo cáo tin phòng, cuộc trò chuyện, hồ sơ ở ghép
     roommates.ts    Tìm bạn ở ghép: hồ sơ, bật/tắt, gợi ý, chi tiết kèm điểm, lời mời, ẩn hồ sơ
     listings.ts     Dãy trọ và phòng của chủ trọ: thêm, sửa, xóa dãy; phòng của tôi, đổi trạng thái, xác nhận còn trống, xóa, thống kê 7/30 ngày
+    ai.ts           AI viết mô tả tin đăng (POST /api/ai/listing-description)
     tenancies.ts    Lượt thuê đang hoạt động của chủ trọ (phòng nào đang có người thuê)
     users.ts        Hồ sơ (GET/PUT /api/users/me), đổi email bằng mã xác nhận, tài khoản nhận tiền, xóa tài khoản
     uploads.ts      Tải ảnh: xin chữ ký, nén ảnh, gửi thẳng lên Cloudinary (ảnh đại diện, ảnh chat, ảnh phòng)
@@ -69,6 +70,7 @@ src/
     saved/          Phòng đã lưu và đã xem; useSavedRooms.ts dùng chung cho mọi nút tim
     appointments/   Lịch hẹn xem phòng của người thuê: thẻ lịch, hộp hủy lịch
     properties/     Dãy trọ của tôi: danh sách dãy, hàng phòng (RoomRow), form dãy trọ kèm ghim bản đồ (PropertyForm, LocationPicker), hộp thêm/sửa/xóa dãy
+    listing/        Đăng phòng 4 bước: ListingWizard, từng bước (Step*.tsx), thẻ xem trước và danh sách điều kiện, bản nháp lưu ở trình duyệt (drafts.ts), hàng bản nháp ở Dãy trọ của tôi
     viewings/       Lịch xem phòng của chủ trọ: thẻ yêu cầu, lịch tuần, thanh chi tiết, hộp từ chối / hủy kèm lý do
     messages/       Tin nhắn: danh sách hội thoại, khung chat, ô soạn tin; useChat.ts giữ trạng thái và nghe realtime
     roommates/      Tìm bạn ở ghép: 4 mục (gợi ý, lời mời, hồ sơ của tôi, đã ẩn), thẻ gợi ý, chi tiết hồ sơ, hộp mời
@@ -189,7 +191,7 @@ Máy chủ ô bản đồ của OpenStreetMap chỉ cho dùng ít (đồ án, ch
 | `/o-ghep` | Tìm bạn ở ghép | Đã code, chỉ Người thuê (gợi ý kèm % hợp nhau, chi tiết 8 tiêu chí, mời, chấp nhận/từ chối/hủy lời mời, hồ sơ của tôi, bật/tắt, ẩn, chặn, báo cáo). `?muc=loi-moi` (`&hop=da-gui`), `ho-so`, `da-an`; `?nguoi=<userId>` mở sẵn hồ sơ một người |
 | `/tin-nhan` | Tin nhắn | Đã code, cần đăng nhập (realtime, đã xem, số chưa đọc, chặn, báo cáo). `?hoi-thoai=<id>` mở thẳng một cuộc trò chuyện |
 | `/chu-tro/day-tro` | Dãy trọ của tôi | Đã code, chỉ Chủ trọ (thêm, sửa, xóa dãy; đổi nhanh trạng thái phòng, xác nhận còn trống, xóa phòng, thống kê 7/30 ngày, lịch xem sắp tới). `?day=<mã dãy>`, `loc=dang-hien-thi`, `cho-duyet`, `can-sua`, `khong-hien-thi`, `ky=30` |
-| `/chu-tro/dang-phong` | Đăng phòng | Có thiết kế, chưa code (chỉ Chủ trọ) |
+| `/chu-tro/dang-phong` | Đăng phòng | Đã code, chỉ Chủ trọ (4 bước, tạo dãy mới ngay ở bước 1, tải ảnh, AI viết mô tả, xem trước, tự lưu bản nháp; sửa và gửi duyệt lại tin đã gửi). `?day=<mã dãy>` đăng vào dãy đó, `?nhap=<mã nháp>` tiếp tục bản nháp, `?phong=<mã phòng>` sửa tin |
 | `/chu-tro/lich-xem` | Lịch xem phòng | Đã code, chỉ Chủ trọ (Cần xác nhận / Sắp tới / Đã qua, lịch tuần, xác nhận, từ chối, hủy kèm lý do, nhắn người thuê). `?loc=sap-toi`, `da-qua` |
 
 ### Tin nhắn
@@ -243,7 +245,17 @@ Máy chủ ô bản đồ của OpenStreetMap chỉ cho dùng ít (đồ án, ch
 - Đổi trạng thái phòng ngay ở danh sách (`PATCH /status`, không cần duyệt lại). Chọn Sắp trống thì điền sẵn ngày sau 7 ngày, sửa được trong 60 ngày tới. Phòng đang có lượt thuê (lấy từ `GET /api/landlord/tenancies`) bị khóa chọn và không xóa được.
 - Dòng nhắc dưới phòng: bị từ chối (lý do, ghi chú của Admin, nút Sửa và gửi lại), chờ duyệt, bị tạm ẩn, quá 30 ngày chưa xác nhận còn trống, tự ẩn sau 45 ngày (nút Vẫn còn trống: `POST /confirm-available`). Backend không ghi lý do ẩn; tin Đã duyệt, Ẩn mà quá 45 ngày chưa xác nhận được coi là tự ẩn (chủ trọ tự ẩn thì mốc xác nhận là lúc đổi trạng thái).
 - Thống kê từng phòng gọi `GET /rooms/{id}/stats` song song cho các phòng của dãy đang xem; ô Lượt xem cộng của cả dãy.
+- Bản nháp (lưu ở trình duyệt, xem mục Đăng phòng) hiện như phòng "Nháp" trong dãy của nó, thuộc nhóm Tất cả và Cần sửa: Tiếp tục soạn, Xóa bản nháp. Bản nháp chưa có dãy (đang khai báo dãy mới) hiện ở cột trái. Menu của phòng có Nhân bản phòng (FR-LIST-07): tạo bản nháp mới cùng dãy, chép mọi thông tin trừ ảnh, mã phòng thêm "-B".
 - Nút "Đẩy tin", nhãn gói đẩy tin ở cột trái, "Lịch sử giao dịch đẩy tin" của thiết kế chưa làm vì backend chưa có API đẩy tin. Tin đang được đẩy (`boostEndsAt`) vẫn hiện nhãn "Nổi bật · còn N ngày".
+
+### Đăng phòng (chủ trọ)
+
+- Bốn bước như thiết kế: Dãy trọ (chọn dãy có sẵn, xem chi phí và nội quy chung; hoặc khai báo dãy mới bằng cùng form với Dãy trọ của tôi, bấm Tiếp tục là dãy được tạo luôn vì phòng và AI cần mã dãy), Thông tin phòng, Ảnh và mô tả, Xem lại gửi duyệt. Cột phải: thẻ tin như sinh viên sẽ thấy và 7 điều kiện "Trước khi gửi duyệt" (bấm để về đúng bước). Bước chưa đạt thì không qua được, lỗi hiện dưới từng ô; lỗi theo trường của backend được đổi sang câu tiếng Việt / tiếng Anh và mở đúng bước.
+- Bản nháp: backend không lưu bản nháp (FR-LIST-03), nên bản nháp nằm trong `localStorage` (key `roommate.listingDrafts.<mã chủ trọ>`), tự lưu sau mỗi lần sửa ("Bản nháp tự lưu lúc …"), nút Lưu nháp lưu ngay. Mã bản nháp ghi lên URL (`?nhap=`) nên tải lại trang vẫn mở đúng. Gửi duyệt xong thì bản nháp bị xóa. Bản nháp chỉ có trên trình duyệt đã soạn. Chế độ dữ liệu giả: chủ trọ mẫu có sẵn một bản nháp P301 chưa có ảnh.
+- Ảnh: tải thẳng lên Cloudinary (`purpose: Room`, một chữ ký cho nhiều ảnh), có tiến độ; 3 đến 15 ảnh, ảnh đầu là ảnh bìa; kéo thả hoặc nút để đổi thứ tự, đặt ảnh bìa, xóa.
+- AI viết giúp (FR-AI-03): gửi thông số phòng và mã dãy, nhận bản nháp tiếng Anh thay vào ô mô tả để chủ trọ sửa; "Viết lại" gọi lần nữa. Backend không có API xem số lượt còn lại nên "Còn N/10 lượt hôm nay" chỉ hiện sau lần gọi đầu; hết lượt (`AI_QUOTA_EXCEEDED`) thì khóa nút, AI lỗi (`AI_UNAVAILABLE`) thì báo để tự viết. Dữ liệu giả ghép một bản nháp tiếng Anh từ đúng các thông tin đó, cùng hạn mức 10 lượt mỗi ngày.
+- Sửa tin đã gửi (`?phong=`, nút Sửa, Sửa và gửi lại): mở ở bước 2, dãy không đổi được, trạng thái phòng đổi ở Dãy trọ của tôi. Bước Xem lại nói trước kết quả: tin bị từ chối thì lưu là gửi duyệt lại; tin đã duyệt mà sửa tiêu đề, mô tả, giá thuê, tiền cọc hoặc ảnh thì về Chờ duyệt (liệt kê các trường đã sửa); sửa tiện ích, diện tích, mã phòng, tầng... thì không cần duyệt lại (BR-11, BR-18).
+- Xong: "Đã gửi duyệt" kèm nút Đăng thêm phòng giống phòng này (bản nháp mới giữ giá, diện tích, tiện ích; tiêu đề, ảnh, mô tả để trống; mã phòng tăng một).
 
 ### Lịch xem phòng (chủ trọ)
 
