@@ -9,13 +9,14 @@ import { PageShell } from '@/components/layout/PageShell'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { AccountNav } from './AccountNav'
+import { DeleteAccountSection } from './DeleteAccountSection'
 import { PayoutAccountCard } from './PayoutAccountCard'
 import { ProfileForm } from './ProfileForm'
 import auth from '@/features/auth/Auth.module.css'
 import styles from './Account.module.css'
 
 // Trang Tài khoản: sửa hồ sơ và email (ProfileForm, FR-AUTH-06, FR-AUTH-08), đổi mật khẩu (FR-AUTH-04)
-// và tài khoản nhận tiền (PayoutAccountCard, FR-AUTH-07).
+// và tài khoản nhận tiền (PayoutAccountCard, FR-AUTH-07). Cuối trang là vùng xóa tài khoản (DeleteAccountSection, FR-AUTH-09).
 // Đổi mật khẩu: backend trả cặp token mới cho thiết bị này và đăng xuất các thiết bị khác.
 export default function ChangePasswordPage() {
   const { t } = useTranslation()
@@ -104,6 +105,7 @@ export default function ChangePasswordPage() {
             </section>
           </div>
         </div>
+        <DeleteAccountSection />
       </div>
     </PageShell>
   )
