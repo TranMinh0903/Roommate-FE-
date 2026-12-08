@@ -4,20 +4,8 @@
 import type { ApprovalStatus, GenderRestriction, RoomStatus, RoomType } from './room'
 import type { FeeBillingType, RoomImage, WaterBillingType } from './roomDetail'
 
-/** Tỉnh, thành phố (ProvinceResponse). kind: City (thành phố trực thuộc trung ương) hoặc Province */
-export interface Province {
-  code: string
-  name: string
-  kind: 'City' | 'Province'
-}
-
-/** Xã, phường đang dùng (WardResponse). kind: Ward, Commune, SpecialZone */
-export interface Ward {
-  id: number
-  code: string
-  name: string
-  kind: 'Ward' | 'Commune' | 'SpecialZone'
-}
+/** Tỉnh, thành phố và xã, phường (ProvinceResponse, WardResponse): khai báo một lần ở room.ts, dùng chung với Tìm bạn ở ghép */
+export type { Province, Ward } from './room'
 
 /** Dãy trọ của chủ trọ (PropertyResponse). Giá điện nước, phí dịch vụ áp dụng cho mọi phòng trong dãy (BR-16) */
 export interface LandlordProperty {
