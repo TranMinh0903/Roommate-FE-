@@ -208,3 +208,13 @@ export async function logoutEverywhere(): Promise<void> {
   await logoutAllApi()
   endSession('logout-all')
 }
+
+/**
+ * Sửa thông tin người dùng đang lưu trong phiên (họ tên, số điện thoại, email) sau khi sửa hồ sơ hoặc đổi email,
+ * để thanh menu và các tab khác hiện đúng ngay mà không phải đăng nhập lại. Token giữ nguyên.
+ */
+export function updateSessionUser(patch: Partial<Pick<User, 'fullName' | 'phone' | 'email'>>) {
+  const s = current
+  if (!s) return
+  store({ ...s, user: { ...s.user, ...patch } })
+}
