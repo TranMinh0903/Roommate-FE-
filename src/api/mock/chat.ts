@@ -82,7 +82,7 @@ function prepare(data: Db) {
   seedLandlord(data)
   if (data.chatSeeded) return
   data.chatSeeded = true
-  if (!data.users.some((u) => u.id === SAMPLE_TENANT_ID) || data.conversations.some((c) => c.userAId === SAMPLE_TENANT_ID)) return
+  if (!data.users.some((u) => u.id === SAMPLE_TENANT_ID) || data.conversations.some((c) => c.type === 'RoomInquiry' && c.userAId === SAMPLE_TENANT_ID)) return
 
   const now = Date.now()
   const at = (minutesAgo: number) => now - minutesAgo * MINUTE

@@ -99,6 +99,14 @@ export function personFacts(age: number | null, gender: ProfileGender | null): s
   return [age !== null ? i18n.t('roommates.age', { count: age }) : null, gender ? i18n.t(`account.genders.${gender}`) : null].filter(Boolean).join(' · ')
 }
 
+/** Lời mời vừa chấp nhận, từ chối hoặc hủy ở trang này, theo conversationId */
+export type AnsweredInvitations = Record<string, 'Accepted' | 'Declined' | 'Cancelled'>
+
+/** Số lời mời còn chờ trong một hộp (bỏ những lời mời vừa trả lời); undefined khi chưa tải xong */
+export function pendingCount(list: { conversationId: string }[] | undefined, answered: AnsweredInvitations): number | undefined {
+  return list?.filter((i) => !answered[i.conversationId]).length
+}
+
 /** BR-40: hồ sơ ở ghép cần ảnh đại diện và giới tính trong hồ sơ người dùng (thiếu thì 409 PROFILE_INCOMPLETE) */
 export function isAccountReady(account: Profile | null | undefined): boolean {
   return Boolean(account?.avatarUrl?.trim() && account.gender)

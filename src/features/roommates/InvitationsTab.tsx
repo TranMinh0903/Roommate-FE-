@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import i18n from '@/i18n'
 import type { InvitationBox, RoommateInvitation } from '@/types/roommate'
+import type { AnsweredInvitations } from '@/lib/roommate'
 import { paths } from '@/routes'
 import { ApiError } from '@/api/client'
 import { answerRoommateInvitation, type InvitationVerb } from '@/api/roommates'
 import { campusLabel } from '@/lib/labels'
 import { parseUtc, timeAgo } from '@/lib/format'
-import { budgetRange, personFacts } from '@/lib/roommate'
+import { budgetRange, pendingCount, personFacts } from '@/lib/roommate'
 import { ROOMMATE } from '@/lib/rules'
 import { useAppNavigate } from '@/components/nav/useAppNavigate'
 import { Badge } from '@/components/ui/Badge'
@@ -30,10 +31,10 @@ type InvitationsTabProps = {
   /** Đã có hồ sơ đang bật chưa (để gợi ý đi tạo hồ sơ khi hộp trống) */
   hasProfile: boolean
   onGoSuggestions: () => void
+  /** Lời mời vừa trả lời ở trang này (giữ ở trang để số trên tab Lời mời cũng đổi theo) */
+  done: AnsweredInvitations
+  onDone: (conversationId: string, status: AnsweredInvitations[string]) => void
 }
-
-/** Kết quả vừa bấm ở trang này: chấp nhận thì giữ thẻ kèm nút mở chat; từ chối, hủy thì bỏ thẻ */
-type Done = Record<string, 'Accepted' | 'Declined' | 'Cancelled'>
 
 /** "hết hạn sau 5 ngày", "hết hạn sau 3 giờ" */
 function expiresText(iso: string, now: number): string {
@@ -44,10 +45,9 @@ function expiresText(iso: string, now: number): string {
 
 // Lời mời đang chờ (FR-RM-05): hộp đã nhận (chấp nhận, từ chối) và đã gửi (hủy). Lời mời tự hết hạn sau 7 ngày (BR-44).
 // Chấp nhận thì thành cuộc chat ở màn Tin nhắn; lời mời đã trả lời không còn trong danh sách (backend chỉ trả lời mời đang chờ).
-export function InvitationsTab({ box, onBox, received, sent, onOpen, hasProfile, onGoSuggestions }: InvitationsTabProps) {
+export function InvitationsTab({ box, onBox, received, sent, onOpen, hasProfile, onGoSuggestions, done, onDone }: InvitationsTabProps) {
   const { t } = useTranslation()
   const navigate = useAppNavigate()
-  const [done, setDone] = useState<Done>({})
   const [busy, setBusy] = useState<string | null>(null)
   const [declining, setDeclining] = useState<string | null>(null)
   const [now] = useState(() => Date.now())
@@ -57,8 +57,7 @@ export function InvitationsTab({ box, onBox, received, sent, onOpen, hasProfile,
     setBusy(`${inv.conversationId}:${verb}`)
     try {
       const result = await answerRoommateInvitation(inv.conversationId, verb)
-      const status = result.status as Done[string]
-      setDone((prev) => ({ ...prev, [inv.conversationId]: status }))
+      onDone(inv.conversationId, result.status as AnsweredInvitations[string])
       setDeclining(null)
       if (verb === 'accept')
         toast(t('roommates.invitations.accepted', { name: inv.user.fullName }), {
@@ -76,9 +75,10 @@ export function InvitationsTab({ box, onBox, received, sent, onOpen, hasProfile,
     }
   }
 
-  const counts = { received: received.data?.length, sent: sent.data?.length }
+  // Số lời mời còn chờ trả lời trong mỗi hộp
+  const counts = { received: pendingCount(received.data, done), sent: pendingCount(sent.data, done) }
   const items = (list.data ?? []).filter((i) => done[i.conversationId] !== 'Declined' && done[i.conversationId] !== 'Cancelled')
-  const pendingSent = (sent.data ?? []).filter((i) => !done[i.conversationId]).length
+  const pendingSent = counts.sent ?? 0
 
   let content
   if (list.error)

@@ -8,7 +8,7 @@ import { getMyRoommateProfile, getRoommateInvitations, hideRoommate, setRoommate
 import { getProfile } from '@/api/users'
 import { useUser } from '@/auth/session'
 import { useAsync } from '@/hooks/useAsync'
-import { isAccountReady } from '@/lib/roommate'
+import { isAccountReady, pendingCount, type AnsweredInvitations } from '@/lib/roommate'
 import { PageShell } from '@/components/layout/PageShell'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -66,6 +66,7 @@ export default function RoommatesPage() {
   const [hiding, setHiding] = useState<string | null>(null)
   const [inviting, setInviting] = useState<InviteTarget | null>(null)
   const [turningOn, setTurningOn] = useState(false)
+  const [answered, setAnswered] = useState<AnsweredInvitations>({})
 
   const title = t('roommates.title')
   useEffect(() => {
@@ -135,7 +136,7 @@ export default function RoommatesPage() {
     }
   }
 
-  const receivedCount = received.data?.length ?? 0
+  const receivedCount = pendingCount(received.data, answered) ?? 0
   const badge = mine === undefined ? null : !mine ? 'none' : mine.isSuspended ? 'suspended' : mine.isActive ? 'on' : 'off'
   const badgeTone = { none: 'neutral', suspended: 'warning', on: 'success', off: 'neutral' } as const
 
@@ -167,6 +168,8 @@ export default function RoommatesPage() {
         onOpen={(id) => openPerson(id)}
         hasProfile={Boolean(mine?.isActive)}
         onGoSuggestions={() => go('suggestions')}
+        done={answered}
+        onDone={(id, status) => setAnswered((prev) => ({ ...prev, [id]: status }))}
       />
     )
   else if (tab === 'hidden') content = <HiddenTab onChanged={() => setReloadKey((k) => k + 1)} />
