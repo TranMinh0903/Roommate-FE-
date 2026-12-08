@@ -38,7 +38,7 @@ src/
   api/              Gọi backend. Mỗi file ghi sẵn endpoint ở đầu file
     client.ts       Hàm request() dùng chung: địa chỉ API, gắn token, mã thiết bị, bóc { content }, đổi lỗi thành ApiError, gặp 401 thì làm mới token rồi gửi lại
     errors.ts       Câu báo lỗi theo error.code của backend (chữ nằm ở i18n/locales, mục errors)
-    auth.ts         Đăng ký, OTP, đăng nhập, làm mới token, đăng xuất, quên và đổi mật khẩu
+    auth.ts         Đăng ký, OTP, đăng nhập (mật khẩu, Google, Facebook), làm mới token, đăng xuất, quên và đổi mật khẩu
     catalog.ts      Trường, tiện ích, tỉnh và xã/phường (GET /api/campuses, /api/amenities, /api/locations/...)
     rooms.ts        Tìm phòng, bản đồ, chi tiết phòng, hiện số, ước tính chi phí, đánh giá, đặt lịch, mở chat
     saved.ts        Tin đã lưu, phòng đã xem
@@ -50,7 +50,7 @@ src/
     users.ts        Hồ sơ (GET/PUT /api/users/me), đổi email bằng mã xác nhận, tài khoản nhận tiền, xóa tài khoản
     uploads.ts      Tải ảnh: xin chữ ký, nén ảnh, gửi thẳng lên Cloudinary (ảnh đại diện, ảnh chat, ảnh phòng)
     mock/           Dữ liệu giả (tài khoản, phòng, tin đã lưu...), dùng khi chưa nối backend; landlord.ts: phòng nào của chủ trọ mẫu
-  auth/             Phiên đăng nhập (session.ts), chặn trang theo vai trò (RequireAuth.tsx)
+  auth/             Phiên đăng nhập (session.ts), chặn trang theo vai trò (RequireAuth.tsx), tải thư viện Google, Facebook (socialProviders.ts)
   i18n/             Song ngữ: index.ts khởi tạo, locales/vi.ts (bản gốc) và locales/en.ts
   components/
     ui/             Button, Badge, Icon, Photo, Accordion, Pill, Segmented, FieldSelect, Dialog, Toaster (thông báo nhỏ)
@@ -61,7 +61,7 @@ src/
   features/
     landing/        Trang chủ: sections/ là từng khối, content.ts là phần chữ
     search/         Trang tìm kiếm: searchState.ts (bộ lọc ↔ URL ↔ tham số API), bản đồ, bộ lọc, phân trang
-    auth/           Đăng nhập, đăng ký (chọn vai trò → thông tin → OTP), quên mật khẩu
+    auth/           Đăng nhập, đăng ký (chọn vai trò → thông tin → OTP), quên mật khẩu; social/ là nút Google, Facebook
     account/        Tài khoản: sửa hồ sơ (ProfileForm), đổi email (EmailChangeDialog), đổi mật khẩu, tài khoản nhận tiền (PayoutAccountCard), xóa tài khoản (DeleteAccountSection), thanh tab của khu tài khoản
     room/           Chi tiết phòng: ảnh, liên hệ, các khối thông tin, ước tính chi phí, đánh giá, đặt lịch, báo cáo
     saved/          Phòng đã lưu và đã xem; useSavedRooms.ts dùng chung cho mọi nút tim
@@ -106,6 +106,25 @@ public/images/      Ảnh minh họa
 - Làm mới thất bại (hết hạn, bị thu hồi, tài khoản bị khóa): xóa phiên, trang đang cần đăng nhập tự chuyển về `/dang-nhap?tiep=<trang cũ>` kèm câu "Phiên đăng nhập đã hết".
 - Bọc route bằng `<RequireAuth roles={['Tenant']}>` để chặn khách và sai vai trò (xem `src/App.tsx`).
 - Trong component: `useUser()` lấy người đang đăng nhập (null nếu là khách); `logout()`, `logoutEverywhere()`, `endDeletedSession()` (sau khi xóa tài khoản) trong `src/auth/session.ts`.
+
+### Đăng nhập bằng Google, Facebook (FR-AUTH-10)
+
+- Nút Google, Facebook nằm dưới form đăng nhập và ở bước chọn vai trò của trang đăng ký. Code ở `src/features/auth/social/`.
+- Bấm nút → lấy token từ Google/Facebook → gửi `POST /api/auth/google` (ID token) hoặc `/api/auth/facebook` (access token).
+  Đã gắn tài khoản, hoặc email trùng một tài khoản đã xác minh: đăng nhập luôn (tài khoản đó được gắn thêm Google/Facebook, mật khẩu cũ vẫn dùng được).
+  Lần đầu, chưa có tài khoản: backend trả `REGISTRATION_REQUIRED`, thẻ form đổi sang bước **Tạo tài khoản mới** (vai trò, số điện thoại bắt buộc với Chủ trọ, đồng ý điều khoản) rồi gửi lại cùng token. Không cần mã OTP.
+- Xong thì giống đăng nhập bằng mật khẩu: lưu phiên, quay lại `?tiep=` hoặc trang theo vai trò. Lỗi (email chưa xác minh, Facebook không chia sẻ email, email đã gắn tài khoản Google khác, tài khoản bị khóa, backend chưa cấu hình...) hiện ngay dưới hai nút.
+- Tài khoản tạo bằng Google/Facebook chưa có mật khẩu; muốn đăng nhập bằng mật khẩu thì dùng Quên mật khẩu.
+- Thư viện của Google (`accounts.google.com/gsi/client`) và Facebook (`connect.facebook.net/.../sdk.js`) chỉ tải khi trang có nút này mở ra.
+- Google chỉ cấp ID token qua nút do chính Google vẽ, nên nút đó được vẽ trong suốt đè lên nút Google của RoomMate (xem `GoogleButton` trong `SocialButtons.tsx`).
+- **Dữ liệu giả:** không gọi Google/Facebook. Bấm nút thì mở hộp chọn tài khoản demo (ghi rõ "Bản demo"): tài khoản trùng email tài khoản mẫu (gắn và đăng nhập), tài khoản mới (hỏi vai trò), email chưa xác minh (bị từ chối), Facebook có ô bỏ chia sẻ email, và ô tự nhập tài khoản khác. Mock chạy đúng các quy tắc của `AuthService.ExternalLoginAsync`.
+
+Cấu hình khi nối backend thật (thiếu mã nào thì ẩn nút đó):
+
+1. Google: vào https://console.cloud.google.com/auth/clients, tạo (hoặc mở) client loại **Web application**, thêm `http://localhost:5173` vào **Authorized JavaScript origins**. Chép Client ID vào `VITE_GOOGLE_CLIENT_ID` trong `.env.local`; backend dùng đúng mã này ở `GoogleAuth:WebClientId`.
+2. Facebook: vào https://developers.facebook.com/apps, tạo app có sản phẩm **Facebook Login**, bật quyền `email`. Chép App ID vào `VITE_FACEBOOK_APP_ID`; backend cần `FacebookAuth:AppId` và `FacebookAuth:AppSecret` (App Secret chỉ để ở backend).
+   Facebook chỉ cho đăng nhập trên trang **https** (kể cả khi chạy ở máy): mở web qua https (ví dụ một đường hầm như ngrok, cloudflared, hoặc thêm `@vitejs/plugin-basic-ssl`) và khai báo địa chỉ đó trong cấu hình Facebook Login. Mở bằng http thì nút báo lỗi này.
+3. Chạy lại `npm run dev` (Vite chỉ đọc `.env.local` lúc khởi động).
 
 Chế độ dữ liệu giả có sẵn tài khoản (mật khẩu đều là `Matkhau@123`, mã OTP luôn là `123456`):
 
@@ -157,8 +176,8 @@ Máy chủ ô bản đồ của OpenStreetMap chỉ cho dùng ít (đồ án, ch
 | `/` | Trang chủ | Đã code |
 | `/tim-phong` | Tìm kiếm | Đã code (danh sách, bộ lọc, bản đồ, phân trang) |
 | `/phong/:id` | Chi tiết phòng | Đã code (ảnh, hiện số, chat, đặt lịch, bảng giá, ước tính chi phí, đánh giá, phòng tương tự, báo cáo) |
-| `/dang-nhap` | Đăng nhập | Đã code. `?tiep=/da-luu`: đăng nhập xong quay lại trang đó |
-| `/dang-ky` | Đăng ký (vai trò → thông tin → OTP) | Đã code. `?vai-tro=chu-tro` chọn sẵn Chủ trọ |
+| `/dang-nhap` | Đăng nhập | Đã code (mật khẩu, Google, Facebook). `?tiep=/da-luu`: đăng nhập xong quay lại trang đó |
+| `/dang-ky` | Đăng ký (vai trò → thông tin → OTP, hoặc Google, Facebook) | Đã code. `?vai-tro=chu-tro` chọn sẵn Chủ trọ |
 | `/quen-mat-khau` | Quên mật khẩu (OTP + mật khẩu mới) | Đã code |
 | `/tai-khoan/doi-mat-khau` | Tài khoản: sửa hồ sơ, đổi email (mã xác nhận), đổi mật khẩu, tài khoản nhận tiền, xóa tài khoản | Đã code, cần đăng nhập |
 | `/da-luu` | Phòng đã lưu | Đã code, chỉ Người thuê |

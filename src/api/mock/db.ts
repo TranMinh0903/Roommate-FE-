@@ -51,6 +51,9 @@ export type MockUser = User & {
   /** Số lần sai mật khẩu liên tiếp và lúc hết khóa đăng nhập (BR: 5 lần sai khóa 15 phút, LoginSettings của backend) */
   failedLogins?: number
   loginLockedUntil?: string
+  /** Mã người dùng Google, Facebook đã gắn (users.google_id, users.facebook_id; FR-AUTH-10) */
+  googleId?: string
+  facebookId?: string
 }
 
 type OtpTicket = { email: string; expiresAt: string; resendAt: string; sends: number; attempts: number }
@@ -259,7 +262,7 @@ export function issueTokens(data: Db, user: MockUser) {
   for (const [t, v] of Object.entries(data.refreshTokens)) if (Date.parse(v.expiresAt) < now) delete data.refreshTokens[t]
   data.accessTokens[accessToken] = { userId: user.id, expiresAt: accessTokenExpiresAt }
   data.refreshTokens[refreshToken] = { userId: user.id, expiresAt: refreshTokenExpiresAt }
-  const { password: _p, createdAt: _c, failedLogins: _f, loginLockedUntil: _l, ...publicUser } = user
+  const { password: _p, createdAt: _c, failedLogins: _f, loginLockedUntil: _l, googleId: _g, facebookId: _fb, ...publicUser } = user
   return { accessToken, accessTokenExpiresAt, refreshToken, refreshTokenExpiresAt, user: publicUser }
 }
 

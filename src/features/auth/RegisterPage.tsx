@@ -19,10 +19,14 @@ import { SCENE_PHOTOS } from './scenes'
 import { runCardTransition, shakeCard } from '@/lib/viewTransition'
 import { formatSeconds, useCountdown } from './useCountdown'
 import { SuccessMark } from './SuccessMark'
+import { SocialButtons } from './social/SocialButtons'
+import { SocialSignupForm } from './social/SocialSignupForm'
+import { useSocialAuth } from './social/useSocialAuth'
 import styles from './Auth.module.css'
 
 // Đăng ký (FR-AUTH-01): chọn vai trò → điền thông tin → nhập mã OTP gửi về email → tài khoản kích hoạt và đăng nhập luôn.
 // ?vai-tro=chu-tro: chọn sẵn Chủ trọ. ?xac-minh=<email>: tài khoản chưa xác minh (từ trang đăng nhập), vào thẳng bước nhập mã.
+// Bước chọn vai trò có thêm nút Google, Facebook (FR-AUTH-10): tài khoản mới thì sang bước tạo tài khoản với vai trò vừa chọn.
 
 type Step = 'role' | 'info' | 'otp' | 'done'
 type InfoErrors = Partial<Record<'fullName' | 'email' | 'phone' | 'password' | 'acceptTerms', string>>
@@ -53,6 +57,8 @@ export default function RegisterPage() {
   // Mã OTP chỉ sống 60 giây (Otp.ValiditySeconds ở backend): đếm ngược theo expiresAt, hết hạn thì nhắc gửi lại
   const validIn = useCountdown(sent?.expiresAt ?? null)
 
+  const social = useSocialAuth(next)
+
   // Đến từ trang đăng nhập (tài khoản chưa xác minh): gửi mã mới một lần
   const autoSent = useRef(false)
   useEffect(() => {
@@ -62,7 +68,15 @@ export default function RegisterPage() {
   }, [verifyEmail])
 
   // Đã đăng nhập mà mở trang đăng ký (không phải vừa kích hoạt xong): về trang của mình
-  if (user && step !== 'done') return <Navigate to={next ?? homeFor(user)} replace />
+  if (user && step !== 'done' && !social.finishing) return <Navigate to={next ?? homeFor(user)} replace />
+
+  // Google/Facebook chưa có tài khoản: hỏi vai trò (chọn sẵn vai trò ở bước 1), số điện thoại, điều khoản
+  if (social.pending)
+    return (
+      <AuthLayout title={t('auth.social.signupTitle')} scene={role === 'Landlord' ? 'landlord' : 'tenant'}>
+        <SocialSignupForm social={social} initialRole={role} onRoleChange={setRole} />
+      </AuthLayout>
+    )
 
   const stepIndex = { role: 0, info: 1, otp: 2, done: 3 }[step]
 
@@ -211,9 +225,10 @@ export default function RegisterPage() {
               </button>
             ))}
           </div>
-          <Button size="lg" className={styles.big} iconRight="arrow" onClick={() => go('info')}>
+          <Button size="lg" className={styles.big} iconRight="arrow" onClick={() => go('info')} disabled={social.busy !== null}>
             {t('common.continue')}
           </Button>
+          <SocialButtons social={social} />
           <p className={styles.alt}>
             {t('auth.register.hasAccount')} <Link to={next ? `${paths.login}?tiep=${encodeURIComponent(next)}` : paths.login}>{t('auth.login.title')}</Link>
           </p>
