@@ -1,4 +1,4 @@
-import type { Amenity, Campus, GenderRestriction, RoomStatus, RoomSummary, RoomType } from '@/types/room'
+import type { Amenity, Campus, GenderRestriction, Province, RoomStatus, RoomSummary, RoomType, Ward } from '@/types/room'
 
 // Dữ liệu giả để dựng giao diện khi chưa nối backend. Cấu trúc giống hệt dữ liệu backend trả về.
 // Tọa độ trường lấy gần đúng; phòng, giá, khoảng cách đều là số mẫu, sinh ngẫu nhiên nhưng cố định giữa các lần tải.
@@ -27,6 +27,37 @@ function campus(n: string, schoolName: string, short: string, name: string, addr
     longitude: lng,
     isHidden: false,
   }
+}
+
+// ---- Tỉnh và xã/phường (bảng wards, sau sáp nhập 2025) ----
+
+export const provinces: Province[] = [
+  { code: '01', name: 'Thành phố Hà Nội', kind: 'City' },
+  { code: '79', name: 'Thành phố Hồ Chí Minh', kind: 'City' },
+]
+
+/** Xã/phường giả kèm tỉnh (WardResponse thật không có tỉnh; GET /locations/provinces/{code}/wards lọc theo tỉnh) */
+export type MockWard = Ward & { provinceCode: string; provinceName: string }
+
+// Id 1 - 6 là phường có cơ sở trường ở trên (campus.wardId); mã xã/phường là số mẫu
+const HCM_WARDS = [
+  'Phường Tăng Nhơn Phú', 'Phường Diên Hồng', 'Phường Chợ Quán', 'Phường Xuân Hòa', 'Phường Tân Hưng', 'Phường Bình Lợi Trung',
+  'Phường Linh Xuân', 'Phường Thủ Đức', 'Phường Hiệp Bình', 'Phường Long Bình', 'Phường Phước Long', 'Phường Long Phước',
+  'Phường Vườn Lài', 'Phường Hòa Hưng', 'Phường Bàn Cờ', 'Phường Nhiêu Lộc', 'Phường Sài Gòn', 'Phường Bến Thành', 'Phường Tân Định',
+  'Phường An Đông', 'Phường Chợ Lớn', 'Phường Tân Thuận', 'Phường Tân Mỹ', 'Phường Bình Thạnh', 'Phường Gia Định', 'Phường Thạnh Mỹ Tây',
+  'Phường Hạnh Thông', 'Phường Gò Vấp', 'Phường An Hội Tây', 'Phường Phú Nhuận', 'Phường Đức Nhuận', 'Phường Tân Sơn Nhất',
+  'Phường Tân Bình', 'Phường Bảy Hiền', 'Xã Bình Hưng', 'Xã Nhà Bè',
+]
+const HN_WARDS = ['Phường Ba Đình', 'Phường Cầu Giấy', 'Phường Dịch Vọng', 'Phường Đống Đa', 'Phường Hai Bà Trưng', 'Phường Bách Khoa', 'Phường Thanh Xuân', 'Xã Gia Lâm']
+
+export const wards: MockWard[] = [
+  ...HCM_WARDS.map((name, i) => ({ id: i + 1, name, provinceCode: '79', provinceName: 'Thành phố Hồ Chí Minh' })),
+  ...HN_WARDS.map((name, i) => ({ id: 101 + i, name, provinceCode: '01', provinceName: 'Thành phố Hà Nội' })),
+].map((w): MockWard => ({ ...w, code: String(26700 + w.id).padStart(5, '0'), kind: w.name.startsWith('Xã') ? 'Commune' : 'Ward' }))
+
+/** Tỉnh của một cơ sở trường (campuses.ward_id → wards.province_code) */
+export function campusProvinceCode(campus: Pick<Campus, 'wardId'>): string | null {
+  return wards.find((w) => w.id === campus.wardId)?.provinceCode ?? null
 }
 
 /** Giống dữ liệu khởi tạo bảng amenities trong database/schema.sql của backend */
