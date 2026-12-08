@@ -66,6 +66,8 @@ function DemoChooser({ provider, onChoose }: { provider: SocialProvider; onChoos
 
   function submitOther(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    // Sự kiện React vẫn đi theo cây component (qua portal) lên form đăng nhập: chặn lại
+    event.stopPropagation()
     const found: typeof errors = {}
     if (!collapseSpaces(name)) found.name = t('auth.errors.nameRequired')
     if (!email.trim()) found.email = t('auth.errors.emailRequired')

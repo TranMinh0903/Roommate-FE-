@@ -1,4 +1,5 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import type { SocialProvider } from '@/types/auth'
 import { USE_MOCK } from '@/api/client'
@@ -69,16 +70,19 @@ export function SocialButtons({ social, disabled = false }: SocialButtonsProps) 
           {social.error.text}
         </div>
       )}
-      {USE_MOCK && (
-        <DemoProviderDialog
-          provider={demo}
-          onClose={() => setDemo(null)}
-          onChoose={(credential) => {
-            setDemo(null)
-            void social.signIn(credential)
-          }}
-        />
-      )}
+      {/* Đưa ra ngoài form đăng nhập: hộp demo có form riêng, form lồng trong form thì bấm Enter sẽ gửi nhầm form đăng nhập */}
+      {USE_MOCK &&
+        createPortal(
+          <DemoProviderDialog
+            provider={demo}
+            onClose={() => setDemo(null)}
+            onChoose={(credential) => {
+              setDemo(null)
+              void social.signIn(credential)
+            }}
+          />,
+          document.body,
+        )}
     </div>
   )
 }
