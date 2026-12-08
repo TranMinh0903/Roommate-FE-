@@ -177,7 +177,7 @@ function GoogleButton({ social, locked }: { social: SocialAuth; locked: boolean 
           setAttempt((n) => n + 1)
         }}
       />
-      <div ref={host} className={styles.gsi} />
+      <div ref={host} className={state === 'ready' ? styles.gsi : `${styles.gsi} ${styles.gsiOff}`} />
     </div>
   )
 }

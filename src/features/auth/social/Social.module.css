@@ -106,7 +106,8 @@
   transform: scale(1.5);
 }
 
-/* Đang gửi token: không cho bấm nút Google lần nữa */
+/* Nút Google chưa vẽ xong (đang tải, tải lỗi) thì để bấm xuống nút bên dưới; đang gửi token thì không cho bấm lần nữa */
+.gsiOff,
 .locked .gsi {
   pointer-events: none;
 }
