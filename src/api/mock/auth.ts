@@ -119,29 +119,29 @@ export function mockVerifyRegisterOtp(email: string, code: string): Promise<Auth
 }
 
 export function mockLogin(account: string, password: string): Promise<AuthResponse> {
-  return simulate(() =>
-    mutate((data) => {
+  return simulate(() => {
+    // Đếm lần sai phải được lưu lại, mà mutate() không lưu khi bên trong ném lỗi: trả kết quả ra rồi mới ném
+    const outcome = mutate((data): AuthResponse | ApiError => {
       const user = findByAccount(data.users, account)
-      if (!user) throw new ApiError(401, 'INVALID_CREDENTIALS')
+      if (!user) return new ApiError(401, 'INVALID_CREDENTIALS')
       const now = Date.now()
       if (user.loginLockedUntil && Date.parse(user.loginLockedUntil) > now)
-        throw new ApiError(429, 'LOGIN_LOCKED', {}, Math.ceil((Date.parse(user.loginLockedUntil) - now) / 1000))
+        return new ApiError(429, 'LOGIN_LOCKED', {}, Math.ceil((Date.parse(user.loginLockedUntil) - now) / 1000))
       if (user.password !== password) {
         user.failedLogins = (user.failedLogins ?? 0) + 1
-        if (user.failedLogins >= MAX_FAILED_LOGINS) {
-          user.failedLogins = 0
-          user.loginLockedUntil = later(LOGIN_LOCK_MINUTES * 60_000)
-          throw new ApiError(429, 'LOGIN_LOCKED', {}, LOGIN_LOCK_MINUTES * 60)
-        }
-        throw new ApiError(401, 'INVALID_CREDENTIALS')
+        if (user.failedLogins < MAX_FAILED_LOGINS) return new ApiError(401, 'INVALID_CREDENTIALS')
+        user.failedLogins = 0
+        user.loginLockedUntil = later(LOGIN_LOCK_MINUTES * 60_000)
+        return new ApiError(429, 'LOGIN_LOCKED', {}, LOGIN_LOCK_MINUTES * 60)
       }
       user.failedLogins = 0
       user.loginLockedUntil = undefined
-      if (!user.isVerified) throw new ApiError(403, 'ACCOUNT_NOT_VERIFIED')
+      if (!user.isVerified) return new ApiError(403, 'ACCOUNT_NOT_VERIFIED')
       return { message: 'Signed in successfully.', ...issueTokens(data, user) }
-    }),
-    500,
-  )
+    })
+    if (outcome instanceof ApiError) throw outcome
+    return outcome
+  }, 500)
 }
 
 export function mockRefresh(refreshToken: string): Promise<AuthResponse> {
