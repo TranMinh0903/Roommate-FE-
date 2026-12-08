@@ -30,7 +30,7 @@ export function isUpcoming(a: Appointment, now = Date.now()): boolean {
 export const canCancel = isUpcoming
 
 /** Ngày theo giờ Việt Nam dạng "2026-12-05", để so sánh hai thời điểm có cùng ngày không */
-function vnDateKey(date: Date): string {
+export function vnDateKey(date: Date): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: VN_TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date)
 }
 
@@ -43,8 +43,17 @@ export type AppointmentTime = {
   weekday: string
   /** "09:30" */
   time: string
+  /** "05/12" (vi) hoặc "12/05" (en) */
+  dayMonth: string
   /** "09:30 Thứ Bảy, 05/12/2026" (vi) hoặc "Saturday, 12/05/2026, 09:30" (en) */
   full: string
+}
+
+/** "05/12" (vi) hoặc "12/05" (en). Intl của tiếng Việt viết ngày tháng không năm là "05-12" nên ghép tay */
+function dayMonth(date: Date, locale: string): string {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: VN_TIME_ZONE, day: '2-digit', month: '2-digit' }).formatToParts(date)
+  const part = (type: string) => parts.find((p) => p.type === type)?.value ?? ''
+  return locale.startsWith('vi') ? `${part('day')}/${part('month')}` : `${part('month')}/${part('day')}`
 }
 
 /** Các phần của giờ hẹn theo giờ Việt Nam, theo ngôn ngữ đang chọn */
@@ -57,6 +66,7 @@ export function appointmentTime(iso: string): AppointmentTime {
     month: fmt({ month: 'short' }),
     weekday: fmt({ weekday: 'long' }),
     time: fmt({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }),
+    dayMonth: dayMonth(date, locale),
     full: fmt({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23', weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' }),
   }
 }
@@ -74,4 +84,65 @@ export function startsIn(iso: string, now = Date.now()): string | null {
   if (days >= 1) return rtf.format(days, 'day')
   const hours = Math.floor(diff / HOUR)
   return hours >= 1 ? rtf.format(hours, 'hour') : rtf.format(Math.max(1, Math.ceil(diff / 60_000)), 'minute')
+}
+
+// ---- Lịch tuần của chủ trọ (FR-APT-04) ----
+// Ngày viết dạng "2026-11-23" theo giờ Việt Nam. Tính bằng Date.UTC nên không phụ thuộc múi giờ của máy.
+
+/** Lịch hẹn được đặt trong khung 7:00-21:00 giờ Việt Nam (BR-32) */
+export const DAY_START_HOUR = 7
+export const DAY_END_HOUR = 21
+
+function utcNoon(key: string): Date {
+  const [y, m, d] = key.split('-').map(Number)
+  return new Date(Date.UTC(y, m - 1, d, 12))
+}
+
+/** Cộng `days` ngày vào một ngày dạng "2026-11-23" */
+export function addDays(key: string, days: number): string {
+  const date = utcNoon(key)
+  date.setUTCDate(date.getUTCDate() + days)
+  return date.toISOString().slice(0, 10)
+}
+
+/** 0 là Chủ nhật, 1 là thứ Hai... */
+export function weekdayOf(key: string): number {
+  return utcNoon(key).getUTCDay()
+}
+
+/** Thứ Hai đầu tuần của một ngày */
+export function weekStartOf(key: string): string {
+  return addDays(key, -((weekdayOf(key) + 6) % 7))
+}
+
+/** Số tuần chênh nhau giữa hai ngày thứ Hai */
+export function weeksBetween(fromMonday: string, toMonday: string): number {
+  return Math.round((utcNoon(toMonday).getTime() - utcNoon(fromMonday).getTime()) / (7 * 24 * HOUR))
+}
+
+/** Ngày (giờ Việt Nam) và số phút tính từ 0:00 của giờ hẹn */
+export function vnSlot(iso: string): { day: string; minutes: number } {
+  const date = parseUtc(iso)
+  const vn = new Date(date.getTime() + 7 * HOUR)
+  return { day: vn.toISOString().slice(0, 10), minutes: vn.getUTCHours() * 60 + vn.getUTCMinutes() }
+}
+
+/** "23 – 29/11/2026" (vi) hoặc "Nov 23 – 29, 2026" (en) cho tuần bắt đầu từ thứ Hai `monday` */
+export function weekRangeLabel(monday: string): string {
+  const start = utcNoon(monday)
+  const end = utcNoon(addDays(monday, 6))
+  const locale = currentLocale()
+  if (!locale.startsWith('vi'))
+    return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).formatRange(start, end)
+  const dd = (d: Date) => String(d.getUTCDate()).padStart(2, '0')
+  const mm = (d: Date) => String(d.getUTCMonth() + 1).padStart(2, '0')
+  const tail = `${dd(end)}/${mm(end)}/${end.getUTCFullYear()}`
+  if (start.getUTCFullYear() !== end.getUTCFullYear()) return `${dd(start)}/${mm(start)}/${start.getUTCFullYear()} – ${tail}`
+  if (start.getUTCMonth() !== end.getUTCMonth()) return `${dd(start)}/${mm(start)} – ${tail}`
+  return `${dd(start)} – ${tail}`
+}
+
+/** "Thứ Hai, 23/11" (vi) hoặc "Monday, 11/23" (en): tiêu đề một ngày trên lịch tuần dạng một cột (màn hẹp) */
+export function dayLabel(key: string): string {
+  return new Intl.DateTimeFormat(currentLocale(), { weekday: 'long', day: '2-digit', month: '2-digit', timeZone: 'UTC' }).format(utcNoon(key))
 }
