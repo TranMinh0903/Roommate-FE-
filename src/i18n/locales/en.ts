@@ -1077,6 +1077,12 @@ export const en: Messages = {
       UNAUTHORIZED: 'You need to log in to do this.',
       FORBIDDEN: "Your account isn't allowed to do this.",
       CONCURRENT_REQUEST: 'Another action ran at the same time. Please try again.',
+      // ---- Photo upload ----
+      UPLOAD_UNAVAILABLE: "Photos can't be uploaded right now. Please try again in a few minutes.",
+      UPLOAD_FAILED: 'The photo upload failed. Check your connection and try again.',
+      IMAGE_TYPE_NOT_ALLOWED: 'Only JPG, PNG or WEBP photos are accepted.',
+      IMAGE_TOO_LARGE: 'This photo is too large. Each photo can be at most 5 MB after compression.',
+      IMAGE_UNREADABLE: "This photo can't be read. Please choose another one.",
       DUPLICATE_RECORD: 'This is already in use (email, phone number or code).',
       INTERNAL_ERROR: 'The server ran into a problem. Try again in a few minutes.',
       SERVICE_UNAVAILABLE: 'The system is busy. Try again in a few minutes.',

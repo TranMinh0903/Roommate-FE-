@@ -1082,6 +1082,12 @@ export const vi = {
       UNAUTHORIZED: 'Bạn cần đăng nhập để làm việc này.',
       FORBIDDEN: 'Tài khoản của bạn không có quyền làm việc này.',
       CONCURRENT_REQUEST: 'Có một thao tác khác vừa chạy cùng lúc. Bạn thử lại nhé.',
+      // ---- Tải ảnh ----
+      UPLOAD_UNAVAILABLE: 'Chưa tải ảnh được lúc này. Bạn thử lại sau ít phút nhé.',
+      UPLOAD_FAILED: 'Tải ảnh không thành công. Bạn kiểm tra mạng rồi thử lại.',
+      IMAGE_TYPE_NOT_ALLOWED: 'Chỉ nhận ảnh JPG, PNG hoặc WEBP.',
+      IMAGE_TOO_LARGE: 'Ảnh quá nặng. Mỗi ảnh tối đa 5 MB sau khi nén.',
+      IMAGE_UNREADABLE: 'Không đọc được ảnh này. Bạn chọn ảnh khác nhé.',
       DUPLICATE_RECORD: 'Thông tin này đã có người dùng (email, số điện thoại hoặc mã bị trùng).',
       INTERNAL_ERROR: 'Máy chủ gặp lỗi. Bạn thử lại sau ít phút.',
       SERVICE_UNAVAILABLE: 'Hệ thống đang bận. Bạn thử lại sau ít phút.',
