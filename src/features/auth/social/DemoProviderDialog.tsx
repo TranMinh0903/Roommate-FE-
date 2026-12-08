@@ -34,11 +34,17 @@ export function DemoProviderDialog({ provider, onClose, onChoose }: DemoProvider
           <span className={styles.demoTitle}>
             <ProviderMark provider={provider} size={22} />
             {t('auth.social.continueWith', { provider })}
-            <Badge tone="warning">{t('auth.social.demo.badge')}</Badge>
           </span>
         )
       }
-      sub={provider && t('auth.social.demo.sub', { provider })}
+      sub={
+        provider && (
+          <span className={styles.demoSub}>
+            <Badge tone="warning">{t('auth.social.demo.badge')}</Badge>
+            {t('auth.social.demo.sub', { provider })}
+          </span>
+        )
+      }
     >
       {/* key: mở lại thì về trạng thái ban đầu */}
       {provider && <DemoChooser key={provider} provider={provider} onChoose={onChoose} />}

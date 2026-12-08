@@ -184,10 +184,21 @@
 
 /* ---- Hộp chọn tài khoản demo (chế độ dữ liệu giả) ---- */
 .demoTitle {
-  display: inline-flex;
-  flex-wrap: wrap;
+  display: flex;
   align-items: center;
   gap: 10px;
+}
+
+.demoTitle svg {
+  flex: none;
+}
+
+.demoSub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 4px;
 }
 
 .consent {
