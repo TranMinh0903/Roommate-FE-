@@ -84,7 +84,7 @@ export function SiteHeader({ overlay = false, wide = false }: SiteHeaderProps) {
   const links: { key: string; to: string; text: (tt: TFunction) => string }[] = [
     { key: 'search', to: paths.search, text: (tt) => tt('header.nav.search') },
     { key: 'map', to: `${paths.search}?${MAP_QUERY}`, text: (tt) => tt('header.nav.map') },
-    { key: 'roommates', to: '/o-ghep', text: (tt) => tt('header.nav.roommates') },
+    { key: 'roommates', to: paths.roommates, text: (tt) => tt('header.nav.roommates') },
     {
       key: 'landlords',
       to: user?.role === 'Landlord' ? paths.host.buildings : `${paths.register}?vai-tro=chu-tro`,

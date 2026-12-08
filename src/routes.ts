@@ -19,6 +19,8 @@ export const paths = {
   messages: '/tin-nhan',
   /** Màn Tin nhắn mở sẵn một cuộc trò chuyện */
   conversation: (id: string) => `/tin-nhan?hoi-thoai=${id}`,
+  /** Tìm bạn ở ghép; ?muc=loi-moi | ho-so | da-an, ?nguoi=<userId> mở sẵn hồ sơ một người */
+  roommates: '/o-ghep',
   host: {
     buildings: '/chu-tro/day-tro',
     newListing: '/chu-tro/dang-phong',

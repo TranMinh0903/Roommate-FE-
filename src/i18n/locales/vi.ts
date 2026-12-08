@@ -1354,7 +1354,6 @@ export const vi = {
     pages: {
       buildings: 'Dãy trọ của tôi',
       newListing: 'Đăng phòng',
-      roommates: 'Tìm bạn ở ghép',
       guide: 'Cẩm nang thuê trọ',
       terms: 'Điều khoản sử dụng',
       privacy: 'Chính sách quyền riêng tư',

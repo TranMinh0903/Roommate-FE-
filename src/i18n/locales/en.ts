@@ -1350,7 +1350,6 @@ export const en: Messages = {
     pages: {
       buildings: 'My buildings',
       newListing: 'Post a room',
-      roommates: 'Find roommates',
       guide: 'Renting guide',
       terms: 'Terms of Service',
       privacy: 'Privacy Policy',
