@@ -1,7 +1,7 @@
 import type { PagedResult } from '@/types/api'
 import type { CampusTravel, MapPin, RoomSummary } from '@/types/room'
 import type { RoomSearchQuery } from '@/types/search'
-import { PAGE_SIZE } from '@/lib/rules'
+import { MAP_PIN_LIMIT, PAGE_SIZE } from '@/lib/rules'
 import { campuses, mockRooms, type MockRoom } from './data'
 
 // Bản giả của GET /api/rooms và GET /api/rooms/map, lọc và sắp xếp giống backend
@@ -129,5 +129,6 @@ export function mockMapPins(q: RoomSearchQuery): MapPin[] {
       })
     }
   }
-  return [...pins.values()].slice(0, 500)
+  // Giống SearchRepositories.GetMapPinsAsync: rẻ nhất trước (rồi theo mã dãy trọ), lấy tối đa 500 ghim
+  return [...pins.values()].sort((a, b) => a.minRent - b.minRent || a.propertyId.localeCompare(b.propertyId)).slice(0, MAP_PIN_LIMIT)
 }
