@@ -14,11 +14,13 @@ import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { toast } from '@/components/ui/toast'
 import auth from '@/features/auth/Auth.module.css'
+import { AvatarPicker } from './AvatarPicker'
 import { EmailChangeDialog } from './EmailChangeDialog'
 import styles from './Account.module.css'
 
 // Sửa hồ sơ (FR-AUTH-06): họ tên, số điện thoại (bắt buộc với Chủ trọ, BR-02), giới tính, ngày sinh, trường đang học (Người thuê).
-// PUT /api/users/me thay toàn bộ hồ sơ nên luôn gửi đủ các trường, kể cả ảnh đại diện đang có (web chưa có chỗ tải ảnh lên).
+// PUT /api/users/me thay toàn bộ hồ sơ nên luôn gửi đủ các trường. Ảnh đại diện đổi riêng (AvatarPicker): tải lên xong lưu ngay
+// bằng các giá trị đã lưu của hồ sơ, không gửi kèm những ô đang sửa dở.
 // Email đổi riêng qua mã xác nhận (EmailChangeDialog).
 
 const GENDERS: ProfileGender[] = ['Male', 'Female', 'Other']
@@ -89,6 +91,20 @@ export function ProfileForm() {
     return found
   }
 
+  async function saveAvatar(avatarUrl: string | null) {
+    if (!profile) return
+    const next = await updateProfile({
+      fullName: profile.fullName,
+      phone: profile.phone,
+      avatarUrl,
+      gender: profile.gender,
+      dateOfBirth: profile.dateOfBirth,
+      campusId: tenant ? (profile.campus?.id ?? null) : null,
+    })
+    setSaved(next)
+    toast(t(avatarUrl ? 'account.avatar.saved' : 'account.avatar.removed'), { tone: 'success' })
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!profile) return
@@ -139,6 +155,8 @@ export function ProfileForm() {
             {formError}
           </div>
         )}
+
+        <AvatarPicker fullName={profile.fullName} url={profile.avatarUrl} onSave={saveAvatar} />
 
         <dl className={styles.facts}>
           <div className={styles.factRow}>

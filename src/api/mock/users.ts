@@ -4,6 +4,7 @@ import { ApiError } from '../client'
 import { checkOtp, sendOtp } from './auth'
 import { campuses } from './data'
 import { invalid, simulate } from './delay'
+import { isUploadedImageUrl } from './uploads'
 import { mutate, read, userOf, type Db, type MockUser } from './db'
 
 // Bản giả của UsersController (hồ sơ) và AuthService.RequestEmailChangeAsync / VerifyEmailChangeAsync (đổi email),
@@ -52,7 +53,8 @@ export function mockUpdateProfile(token: string | null, input: UpdateProfileInpu
       if (!phone) errors.phone = ['Phone number must be a valid Vietnamese mobile number (10 digits starting with 03, 05, 07, 08 or 09).']
     }
     const avatarUrl = input.avatarUrl?.trim() || null
-    if (avatarUrl && (avatarUrl.length > 500 || !avatarUrl.startsWith('https://'))) errors.avatarUrl = ['Avatar URL must be a valid https URL of at most 500 characters.']
+    // Dữ liệu giả: ảnh tải lên là data URL (mockUpload), không giới hạn 500 ký tự như link Cloudinary
+    if (avatarUrl && (!isUploadedImageUrl(avatarUrl) || (avatarUrl.startsWith('https://') && avatarUrl.length > 500))) errors.avatarUrl = ['Avatar URL must be a valid https URL of at most 500 characters.']
     if (input.gender && !GENDERS.includes(input.gender)) errors.gender = ["Gender must be 'Male', 'Female' or 'Other'."]
     const today = new Date().toISOString().slice(0, 10)
     if (input.dateOfBirth && (input.dateOfBirth > today || input.dateOfBirth < '1900-01-01')) errors.dateOfBirth = ['Date of birth must be a past date after 1900-01-01.']
