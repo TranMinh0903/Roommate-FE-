@@ -1,0 +1,163 @@
+.page {
+  /* .container không có lề hai bên: thêm lề để nội dung thẳng hàng với thanh menu */
+  max-width: calc(var(--container) + 2 * var(--gutter));
+  padding-inline: var(--gutter);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-top: 24px;
+  padding-bottom: 48px;
+}
+
+/* Hai cột cao vừa màn hình: danh sách và lịch tự cuộn bên trong */
+.grid {
+  display: grid;
+  grid-template-columns: 400px minmax(0, 1fr);
+  gap: 16px;
+  height: clamp(640px, calc(100dvh - 190px), 900px);
+}
+
+.list,
+.calendar {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.calendar > * {
+  flex: 1 1 auto;
+}
+
+.list {
+  overflow: hidden;
+  border-radius: var(--radius-lg);
+}
+
+.listHead {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 18px 12px;
+}
+
+.title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.sub {
+  margin: -6px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tabs .tab {
+  min-height: 38px;
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: var(--radius-pill);
+  background: rgba(14, 18, 34, 0.07);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+[aria-pressed='true'] > .count {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.items {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+  margin: 0;
+  padding: 2px 12px 14px;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 36px 24px;
+  text-align: center;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.state strong {
+  font-size: 16px;
+  color: var(--ink);
+}
+
+.stateIcon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+@media (max-width: 1100px) {
+  .grid {
+    grid-template-columns: 360px minmax(0, 1fr);
+  }
+}
+
+/* Màn hẹp: danh sách ở trên, lịch ở dưới */
+@media (max-width: 1000px) {
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+  .items {
+    max-height: 520px;
+  }
+  .calendar {
+    height: 760px;
+    scroll-margin-top: 16px;
+  }
+}
+
+@media (max-width: 720px) {
+  .calendar {
+    height: auto;
+  }
+  .calendar > * {
+    max-height: 820px;
+  }
+}
+
+@media (max-width: 600px) {
+  .page {
+    padding-inline: 16px;
+  }
+}

@@ -1073,7 +1073,6 @@ export const vi = {
     pages: {
       buildings: 'Dãy trọ của tôi',
       newListing: 'Đăng phòng',
-      viewings: 'Lịch xem phòng',
       roommates: 'Tìm bạn ở ghép',
       guide: 'Cẩm nang thuê trọ',
       terms: 'Điều khoản sử dụng',

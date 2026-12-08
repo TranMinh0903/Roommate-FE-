@@ -69,7 +69,7 @@ const router = createBrowserRouter([
         children: [
           { path: paths.host.buildings, element: placeholder('buildings') },
           { path: paths.host.newListing, element: placeholder('newListing') },
-          { path: paths.host.viewings, element: placeholder('viewings') },
+          { path: paths.host.viewings, lazy: page(() => import('./features/viewings/ViewingsPage')) },
         ],
       },
 
