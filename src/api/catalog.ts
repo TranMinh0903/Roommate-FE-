@@ -1,13 +1,14 @@
 import type { Amenity, Campus, Province, Ward } from '@/types/room'
 import { request, USE_MOCK } from './client'
-import { amenities, campuses, provinces, wards } from './mock/data'
+import { amenities, campuses } from './mock/data'
 import { delay } from './mock/delay'
+import { mockProvinces, mockWards } from './mock/locations'
 
 // Danh mục công khai (CatalogController.cs), không cần đăng nhập:
 //   GET /api/campuses?q=   → Campus[]  cơ sở trường chưa ẩn; q gõ không dấu vẫn tìm được
 //   GET /api/amenities     → Amenity[] tiện ích chưa ẩn, theo thứ tự hiển thị
-//   GET /api/locations/provinces                → Province[] theo tên
-//   GET /api/locations/provinces/{code}/wards   → Ward[] xã/phường còn dùng của tỉnh, theo tên
+//   GET /api/locations/provinces                → Province[] tỉnh, thành phố (theo tên)
+//   GET /api/locations/provinces/{code}/wards   → Ward[]     xã, phường đang dùng của một tỉnh (theo tên); mã tỉnh sai thì trả rỗng
 
 // Danh sách trường và tiện ích ít khi đổi: tải một lần rồi dùng lại cho cả trang (lỗi thì lần sau tải lại)
 const cache = new Map<string, Promise<unknown>>()
@@ -40,18 +41,11 @@ export function getAmenities(): Promise<Amenity[]> {
 }
 
 export function getProvinces(): Promise<Province[]> {
-  if (USE_MOCK) return delay(provinces, 120)
+  if (USE_MOCK) return mockProvinces()
   return cached('provinces', () => request<Province[]>('/locations/provinces'))
 }
 
 export function getWards(provinceCode: string): Promise<Ward[]> {
-  if (USE_MOCK)
-    return delay(
-      wards
-        .filter((w) => w.provinceCode === provinceCode)
-        .map(({ id, code, name, kind }) => ({ id, code, name, kind }))
-        .sort((a, b) => a.name.localeCompare(b.name, 'vi')),
-      150,
-    )
+  if (USE_MOCK) return mockWards(provinceCode)
   return cached(`wards:${provinceCode}`, () => request<Ward[]>(`/locations/provinces/${encodeURIComponent(provinceCode)}/wards`))
 }
