@@ -1,0 +1,291 @@
+/* Đăng nhập bằng Google, Facebook (FR-AUTH-10): đặt dưới form đăng nhập và bước chọn vai trò, cùng kiểu thẻ Auth.module.css */
+
+.social {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Vạch "hoặc" */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--muted-2);
+}
+
+.divider::before,
+.divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line-strong);
+}
+
+.buttons {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 12px;
+}
+
+/* Nút viền trắng như Button variant="outline", cao bằng ô nhập */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--white);
+  font: 600 15px/20px var(--font-sans);
+  color: var(--ink);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.btn:hover:not(:disabled),
+.slot:hover .btn {
+  border-color: var(--ink);
+}
+
+.btn:focus-visible {
+  outline: 3px solid rgba(62, 71, 196, 0.4);
+  outline-offset: 2px;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn svg {
+  flex: none;
+}
+
+.spinner {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(14, 18, 34, 0.15);
+  border-top-color: var(--ink);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/*
+ * Nút Google khi nối backend thật: Google chỉ cấp ID token qua nút của chính Google (renderButton), nên nút đó được đặt
+ * trong suốt đè lên nút của mình. Bấm vào là bấm nút Google; nhìn thấy vẫn là nút cùng kiểu với Facebook.
+ */
+.slot {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+}
+
+.gsi {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.01;
+  transform: scale(1.3);
+}
+
+/* Đang gửi token: không cho bấm nút Google lần nữa */
+.locked .gsi {
+  pointer-events: none;
+}
+
+/* Tab tới nút Google (nằm trong khung của Google) thì nút nhìn thấy hiện viền focus */
+.slot:focus-within .btn {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 2px rgba(62, 71, 196, 0.35);
+}
+
+/* ---- Bước tạo tài khoản lần đầu ---- */
+.who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px 10px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--white);
+}
+
+.avatar {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--gradient-brand-diag);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--white);
+}
+
+.avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+/* Logo nhỏ ở góc ảnh đại diện */
+.avatarMark {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--white);
+  box-shadow: 0 1px 3px rgba(14, 18, 34, 0.2);
+}
+
+.whoText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.whoName {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.whoEmail {
+  overflow: hidden;
+  font-size: 13px;
+  color: var(--muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Hộp chọn tài khoản demo (chế độ dữ liệu giả) ---- */
+.demoTitle {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.consent {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--muted);
+}
+
+.accounts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.accounts li + li {
+  border-top: 1px solid var(--line);
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  background: var(--white);
+  font-family: var(--font-sans);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.account:hover {
+  background: #f5f6fb;
+}
+
+.account:focus-visible {
+  outline: 3px solid rgba(62, 71, 196, 0.4);
+  outline-offset: -3px;
+}
+
+.account .avatar {
+  width: 38px;
+  height: 38px;
+  font-size: 15px;
+}
+
+.accountTag {
+  font-size: 12px;
+  color: var(--muted-2);
+}
+
+.other {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  background: var(--white);
+}
+
+.shareEmail {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  font-size: 14px;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.shareEmail input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+.demoNote {
+  margin: 14px 0 0;
+  font-size: 13px;
+  color: var(--muted-2);
+}
+
+@media (max-width: 340px) {
+  .buttons {
+    grid-auto-flow: row;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 1.6s;
+  }
+}
