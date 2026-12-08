@@ -11,8 +11,9 @@ import { useUser } from '@/auth/session'
 import { useAsync } from '@/hooks/useAsync'
 import { campusLabel } from '@/lib/labels'
 import { formatDate, formatVnd } from '@/lib/format'
-import { GUEST_FREQUENCIES, guestLabel, PREFERRED_GENDERS, preferredGenderLabel, SLEEP_SCHEDULES, sleepLabel } from '@/lib/roommate'
+import { GUEST_FREQUENCIES, guestLabel, isAccountReady, PREFERRED_GENDERS, preferredGenderLabel, SLEEP_SCHEDULES, sleepLabel, toastProfileIncomplete } from '@/lib/roommate'
 import { ROOMMATE } from '@/lib/rules'
+import { Link } from '@/components/nav/AppLink'
 import { SelectField, TextField } from '@/components/form/Field'
 import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
@@ -228,8 +229,10 @@ export function ProfileTab({ mine, account, onSaved, onIncomplete }: ProfileTabP
       toast(t(mine ? 'roommates.form.saved' : 'roommates.form.created'), { tone: 'success' })
       onSaved(saved)
     } catch (e) {
-      if (e instanceof ApiError && e.code === 'PROFILE_INCOMPLETE') onIncomplete()
-      else if (e instanceof ApiError && e.code === 'VALIDATION_FAILED') setErrors(serverErrors(e))
+      if (e instanceof ApiError && e.code === 'PROFILE_INCOMPLETE') {
+        toastProfileIncomplete()
+        onIncomplete()
+      } else if (e instanceof ApiError && e.code === 'VALIDATION_FAILED') setErrors(serverErrors(e))
       else setErrors({ form: e instanceof Error ? e.message : String(e) })
     } finally {
       setBusy(false)
@@ -244,8 +247,10 @@ export function ProfileTab({ mine, account, onSaved, onIncomplete }: ProfileTabP
       toast(t(next.isActive ? 'roommates.status.turnedOn' : 'roommates.status.turnedOff'), { tone: 'success' })
       onSaved(next)
     } catch (e) {
-      if (e instanceof ApiError && e.code === 'PROFILE_INCOMPLETE') onIncomplete()
-      toast(e instanceof Error ? e.message : String(e), { tone: 'error' })
+      if (e instanceof ApiError && e.code === 'PROFILE_INCOMPLETE') {
+        toastProfileIncomplete()
+        onIncomplete()
+      } else toast(e instanceof Error ? e.message : String(e), { tone: 'error' })
     } finally {
       setToggling(false)
     }
@@ -300,6 +305,15 @@ export function ProfileTab({ mine, account, onSaved, onIncomplete }: ProfileTabP
                     ? t('roommates.status.offSince', { date: formatDate(mine.deactivatedAt) })
                     : t('roommates.status.offText')}
             </p>
+            {account && !isAccountReady(account) && (
+              <p className={styles.warn}>
+                <Icon name="info" size={15} strokeWidth={2.2} />
+                <span>
+                  {t('roommates.gate.toast')}{' '}
+                  <Link to={paths.changePassword}>{t('roommates.gate.cta')}</Link>
+                </span>
+              </p>
+            )}
           </div>
           <button
             type="button"

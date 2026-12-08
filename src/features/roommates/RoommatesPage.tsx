@@ -8,7 +8,7 @@ import { getMyRoommateProfile, getRoommateInvitations, hideRoommate, setRoommate
 import { getProfile } from '@/api/users'
 import { useUser } from '@/auth/session'
 import { useAsync } from '@/hooks/useAsync'
-import { isAccountReady, pendingCount, type AnsweredInvitations } from '@/lib/roommate'
+import { isAccountReady, pendingCount, toastProfileIncomplete, type AnsweredInvitations } from '@/lib/roommate'
 import { PageShell } from '@/components/layout/PageShell'
 import { Badge } from '@/components/ui/Badge'
 import { Button } from '@/components/ui/Button'
@@ -129,8 +129,10 @@ export default function RoommatesPage() {
       setSavedMine(await setRoommateProfileActive(true))
       toast(t('roommates.status.turnedOn'), { tone: 'success' })
     } catch (e) {
-      toast(e instanceof Error ? e.message : String(e), { tone: 'error' })
-      if (e instanceof ApiError && e.code === 'PROFILE_INCOMPLETE') account.reload()
+      if (e instanceof ApiError && e.code === 'PROFILE_INCOMPLETE') {
+        toastProfileIncomplete()
+        account.reload()
+      } else toast(e instanceof Error ? e.message : String(e), { tone: 'error' })
     } finally {
       setTurningOn(false)
     }

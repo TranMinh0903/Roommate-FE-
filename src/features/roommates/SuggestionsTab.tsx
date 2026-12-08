@@ -112,6 +112,9 @@ export function SuggestionsTab(props: SuggestionsTabProps) {
       </div>
     )
 
+  // Hồ sơ đang tắt mà tài khoản thiếu ảnh hoặc giới tính: bật lại cũng bị từ chối (BR-40), nên chỉ cách bổ sung trước
+  if (!mine.isActive && account && !isAccountReady(account)) return <ProfileGate account={account} />
+
   if (!mine.isActive)
     return (
       <div className={`glass ${styles.state}`}>

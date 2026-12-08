@@ -1257,6 +1257,7 @@ export const en: Messages = {
       gender: 'Gender',
       done: 'added',
       missing: 'missing',
+      toast: 'Add a profile photo and your gender on the Account page to turn on your roommate profile.',
       cta: 'Complete on the Account page',
     },
     status: {

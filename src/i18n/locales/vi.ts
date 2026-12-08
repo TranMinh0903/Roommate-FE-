@@ -1261,6 +1261,7 @@ export const vi = {
       gender: 'Giới tính',
       done: 'đã có',
       missing: 'còn thiếu',
+      toast: 'Thêm ảnh đại diện và giới tính ở trang Tài khoản để bật hồ sơ ở ghép.',
       cta: 'Bổ sung ở trang Tài khoản',
     },
     status: {

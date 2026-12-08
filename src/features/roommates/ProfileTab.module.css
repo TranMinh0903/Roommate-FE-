@@ -75,6 +75,25 @@
   outline-offset: 2px;
 }
 
+.warn {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--warning-ink);
+}
+
+.warn svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.warn a {
+  font-weight: 600;
+  color: var(--primary);
+}
+
 /* ---- Form ---- */
 .form {
   display: flex;

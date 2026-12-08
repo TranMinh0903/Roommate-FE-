@@ -4,6 +4,8 @@
 import i18n, { currentLocale } from '@/i18n'
 import type { Profile, ProfileGender } from '@/types/auth'
 import type { GuestFrequency, MyRoommateProfile, PreferredGender, RoommateCard, RoommateScoreLine, SleepSchedule } from '@/types/roommate'
+import { paths } from '@/routes'
+import { toast } from '@/components/ui/toast'
 import { formatDate, formatMillions } from './format'
 
 export const SLEEP_SCHEDULES: SleepSchedule[] = ['Early', 'Normal', 'Late']
@@ -110,4 +112,9 @@ export function pendingCount(list: { conversationId: string }[] | undefined, ans
 /** BR-40: hồ sơ ở ghép cần ảnh đại diện và giới tính trong hồ sơ người dùng (thiếu thì 409 PROFILE_INCOMPLETE) */
 export function isAccountReady(account: Profile | null | undefined): boolean {
   return Boolean(account?.avatarUrl?.trim() && account.gender)
+}
+
+/** Backend trả 409 PROFILE_INCOMPLETE khi tạo hoặc bật hồ sơ: báo đúng việc cần làm, kèm nút sang trang Tài khoản */
+export function toastProfileIncomplete() {
+  toast(i18n.t('roommates.gate.toast'), { tone: 'error', ms: 8000, action: { label: i18n.t('roommates.gate.cta'), to: paths.changePassword } })
 }
