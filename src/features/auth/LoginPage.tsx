@@ -15,7 +15,11 @@ import { Button } from '@/components/ui/Button'
 import { Icon } from '@/components/ui/Icon'
 import { toast } from '@/components/ui/toast'
 import { shakeCard } from '@/lib/viewTransition'
+import type { RegisterRole } from '@/types/auth'
 import { AuthLayout } from './AuthLayout'
+import { SocialButtons } from './social/SocialButtons'
+import { SocialSignupForm } from './social/SocialSignupForm'
+import { useSocialAuth } from './social/useSocialAuth'
 import styles from './Auth.module.css'
 
 /** Câu báo cho người vừa bị đưa về trang đăng nhập (đọc một lần khi mở trang) */
@@ -49,10 +53,25 @@ export default function LoginPage() {
     return null
   })
 
+  // Đăng nhập bằng Google, Facebook; lần đầu thì thẻ form đổi sang bước tạo tài khoản
+  const social = useSocialAuth(next)
+  /** Vai trò đang chọn ở bước tạo tài khoản (theo token, để lần sau mở lại không giữ vai trò cũ): đổi ảnh bên trái theo */
+  const [signupRole, setSignupRole] = useState<{ token: string; role: RegisterRole } | null>(null)
+
   useEffect(clearEndReason, [])
 
   // Đã đăng nhập (hoặc vừa đăng nhập xong): đi tiếp
-  if (user && !submitting) return <Navigate to={next ?? homeFor(user)} replace />
+  if (user && !submitting && !social.finishing) return <Navigate to={next ?? homeFor(user)} replace />
+
+  if (social.pending)
+    return (
+      <AuthLayout
+        title={t('auth.social.signupTitle')}
+        scene={signupRole?.token === social.pending.token && signupRole.role === 'Landlord' ? 'landlord' : 'tenant'}
+      >
+        <SocialSignupForm social={social} onRoleChange={(role) => setSignupRole({ token: social.pending!.token, role })} />
+      </AuthLayout>
+    )
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -135,9 +154,10 @@ export default function LoginPage() {
             {t('auth.login.forgot')}
           </Link>
         </div>
-        <Button type="submit" size="lg" className={styles.big} loading={submitting}>
+        <Button type="submit" size="lg" className={styles.big} loading={submitting} disabled={social.busy !== null}>
           {submitting ? t('auth.login.submitting') : t('auth.login.submit')}
         </Button>
+        <SocialButtons social={social} disabled={submitting} />
         <p className={styles.alt}>
           {t('auth.login.noAccount')} <Link to={next ? `${paths.register}?tiep=${encodeURIComponent(next)}` : paths.register}>{t('auth.login.register')}</Link>
         </p>
