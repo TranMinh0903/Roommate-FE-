@@ -47,6 +47,7 @@ src/
     realtime.ts     Kết nối SignalR /hubs/realtime: tin mới, "đã xem", tự nối lại
     reports.ts      Báo cáo tin phòng, báo cáo cuộc trò chuyện
     users.ts        Hồ sơ (GET/PUT /api/users/me), đổi email bằng mã xác nhận
+    uploads.ts      Tải ảnh: xin chữ ký, nén ảnh, gửi thẳng lên Cloudinary (ảnh đại diện, ảnh chat, ảnh phòng)
     mock/           Dữ liệu giả (tài khoản, phòng, tin đã lưu...), dùng khi chưa nối backend
   auth/             Phiên đăng nhập (session.ts), chặn trang theo vai trò (RequireAuth.tsx)
   i18n/             Song ngữ: index.ts khởi tạo, locales/vi.ts (bản gốc) và locales/en.ts
@@ -169,7 +170,7 @@ Máy chủ ô bản đồ của OpenStreetMap chỉ cho dùng ít (đồ án, ch
 - Mất kết nối thì tự nối lại và báo trên khung chat; nối lại xong thì tải lại danh sách và tin mới nhất để không sót tin.
 - Đang mở một cuộc trò chuyện và tab đang hiện thì tự đánh dấu đã xem (`POST /read`). Tiêu đề tab có số tin chưa đọc.
 - Enter để gửi, Shift + Enter xuống dòng; đang gõ dấu bằng bộ gõ (IME) thì Enter không gửi.
-- **Chưa gửi được ảnh từ web:** backend nhận `imageUrls` là link Cloudinary nhưng chưa có API tải ảnh lên. Ảnh do app gửi vẫn hiện được.
+- Gửi ảnh: nút ảnh cạnh ô nhập (hoặc dán ảnh), tối đa 5 ảnh mỗi tin (BR-31). Ảnh tải lên Cloudinary ngay khi chọn, có tiến độ trên từng ảnh; nút Gửi chờ ảnh tải xong. Tin chỉ có ảnh cũng gửi được.
 - Chế độ dữ liệu giả: tin đầu tiên bạn gửi trong một cuộc trò chuyện, chủ trọ giả "xem" sau 2 giây và trả lời sau 4 giây, để thử được phần realtime.
 
 ### Lịch hẹn xem phòng
@@ -200,3 +201,15 @@ Bộ lọc nằm trên URL nên tải lại trang, bấm Quay lại hay gửi li
 ## Ảnh
 
 Ảnh trong `public/images` là ảnh minh họa từ Unsplash (ghi nguồn ở chân trang). Thay bằng ảnh thật khi có.
+
+### Tải ảnh lên (ảnh đại diện, ảnh chat)
+
+Ảnh không đi qua API (NFR-09). `src/api/uploads.ts`:
+
+1. Xin chữ ký `POST /api/uploads/signature` với `purpose` (`Avatar`, `Room`, `Chat`, `Meter`, `PaymentProof`). Một chữ ký dùng cho nhiều ảnh cùng loại trong 1 giờ.
+2. Nén ảnh trong trình duyệt (`src/lib/image.ts`): chỉ nhận JPG/PNG/WEBP, xoay theo EXIF, thu nhỏ về cạnh dài 1.600 px (ảnh đại diện 800 px), vẽ lại nên mất metadata (vị trí GPS), giảm chất lượng tới khi dưới 5 MB.
+3. Gửi `multipart/form-data` thẳng tới Cloudinary (`uploadUrl` trong chữ ký), có tiến độ. Cloudinary trả `secure_url`, `public_id`: gửi lại cho API tương ứng.
+
+- Ảnh đại diện: trang Tài khoản, tải xong lưu vào hồ sơ ngay (không chờ nút "Lưu hồ sơ"). Thanh menu vẫn hiện chữ cái đầu vì backend không trả ảnh trong thông tin đăng nhập.
+- Lỗi: `IMAGE_TYPE_NOT_ALLOWED`, `IMAGE_TOO_LARGE`, `IMAGE_UNREADABLE` (FE tự đặt khi kiểm ảnh), `UPLOAD_FAILED` (Cloudinary từ chối hoặc mất mạng), `UPLOAD_UNAVAILABLE` (máy chủ chưa cấu hình Cloudinary).
+- Chế độ dữ liệu giả không gọi Cloudinary: ảnh nén thêm (720 px) rồi lưu dạng data URL trong `roommate.mock.db`. Bộ nhớ trình duyệt có hạn (khoảng 5 MB), gửi quá nhiều ảnh thì `resetMockDb()`.
