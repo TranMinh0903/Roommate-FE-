@@ -2,7 +2,7 @@ import type { PayoutAccount, ProfileGender, User } from '@/types/auth'
 import type { ChatMessage } from '@/types/chat'
 import type { Appointment } from '@/types/roomDetail'
 import { ApiError } from '../client'
-import { APPOINTMENT_LIFECYCLE } from '@/lib/rules'
+import { APPOINTMENT_LIFECYCLE, DELETED_ACCOUNT_REUSE_HOURS } from '@/lib/rules'
 import { mockRooms } from './data'
 
 // "Cơ sở dữ liệu" của chế độ dữ liệu giả: tài khoản, phiên đăng nhập, tin đã lưu, phòng đã xem, lịch hẹn, tin nhắn.
@@ -74,6 +74,11 @@ export type Db = {
   emailChangeOtps: OtpTicket[]
   /** Tài khoản nhận tiền theo id người dùng (FR-AUTH-07) */
   payoutAccounts: Record<string, PayoutAccount>
+  /**
+   * Tài khoản đã xóa (BR-08). Backend xóa mềm và bộ lọc truy vấn bỏ qua dòng đã xóa; ở đây chuyển hẳn ra khỏi `users` cho
+   * giống vậy (đăng nhập báo sai tài khoản, token hết dùng được), chỉ giữ email, số điện thoại để chặn đăng ký lại 24 giờ.
+   */
+  deletedUsers: { id: string; email: string; phone: string | null; deletedAt: string }[]
 }
 
 const KEY = 'roommate.mock.db'
@@ -122,6 +127,7 @@ function seed(): Db {
     profiles: {},
     emailChangeOtps: [],
     payoutAccounts: {},
+    deletedUsers: [],
   }
 }
 
@@ -199,6 +205,12 @@ export function requireRole(token: string | null, ...roles: MockUser['role'][]):
   const user = userOf(token)
   if (!roles.includes(user.role)) throw new ApiError(403, 'FORBIDDEN')
   return user
+}
+
+/** Email hoặc số điện thoại thuộc một tài khoản vừa xóa chưa quá 24 giờ (UserRepository.IsRecentlyDeletedAsync) */
+export function isRecentlyDeleted(data: Db, email: string, phone: string | null): boolean {
+  const since = Date.now() - DELETED_ACCOUNT_REUSE_HOURS * 3_600_000
+  return data.deletedUsers.some((u) => Date.parse(u.deletedAt) > since && (u.email === email || (phone !== null && u.phone === phone)))
 }
 
 // ---- Lịch hẹn ----

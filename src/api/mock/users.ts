@@ -6,9 +6,9 @@ import { checkOtp, sendOtp } from './auth'
 import { campuses } from './data'
 import { invalid, simulate } from './delay'
 import { isUploadedImageUrl } from './uploads'
-import { mutate, read, userOf, type Db, type MockUser } from './db'
+import { isRecentlyDeleted, mutate, read, userOf, type Db, type MockUser } from './db'
 
-// Bản giả của UsersController (hồ sơ, tài khoản nhận tiền) và AuthService.RequestEmailChangeAsync / VerifyEmailChangeAsync
+// Bản giả của UsersController (hồ sơ, tài khoản nhận tiền, xóa tài khoản) và AuthService.RequestEmailChangeAsync / VerifyEmailChangeAsync
 // (đổi email), cùng quy tắc với UserValidator.ValidateProfile, ValidatePayoutAccount và cùng mã lỗi.
 
 const GENDERS = ['Male', 'Female', 'Other'] as const
@@ -63,8 +63,10 @@ export function mockUpdateProfile(token: string | null, input: UpdateProfileInpu
     if (Object.keys(errors).length) throw invalid(errors)
     if (input.campusId && !campuses.some((c) => c.id === input.campusId)) throw invalid({ campusId: ['The selected campus does not exist.'] })
 
-    const taken = phone && read((data) => data.users.some((u) => u.id !== user.id && u.phone === phone))
-    if (taken) throw new ApiError(409, 'PHONE_ALREADY_REGISTERED')
+    if (phone && phone !== user.phone) {
+      if (read((data) => data.users.some((u) => u.id !== user.id && u.phone === phone))) throw new ApiError(409, 'PHONE_ALREADY_REGISTERED')
+      if (read((data) => isRecentlyDeleted(data, '', phone))) throw new ApiError(409, 'ACCOUNT_RECENTLY_DELETED')
+    }
     return mutate((data) => {
       const stored = data.users.find((u) => u.id === user.id)!
       stored.fullName = fullName
@@ -85,6 +87,7 @@ export function mockRequestEmailChange(token: string | null, newEmail: string, c
     if (email === user.email) throw new ApiError(400, 'EMAIL_UNCHANGED')
     return mutate((data) => {
       if (data.users.some((u) => u.email === email)) throw new ApiError(409, 'EMAIL_ALREADY_REGISTERED')
+      if (isRecentlyDeleted(data, email, null)) throw new ApiError(409, 'ACCOUNT_RECENTLY_DELETED')
       return sendOtp(data.emailChangeOtps, email)
     })
   }, 450)
@@ -97,6 +100,7 @@ export function mockVerifyEmailChange(token: string | null, newEmail: string, co
     return mutate((data) => {
       checkOtp(data.emailChangeOtps, email, code.trim())
       if (data.users.some((u) => u.id !== user.id && u.email === email)) throw new ApiError(409, 'EMAIL_ALREADY_REGISTERED')
+      if (isRecentlyDeleted(data, email, null)) throw new ApiError(409, 'ACCOUNT_RECENTLY_DELETED')
       const stored = data.users.find((u) => u.id === user.id)!
       stored.email = email
       const { id, role, fullName, phone, isVerified } = stored
@@ -149,4 +153,27 @@ export function mockDeletePayoutAccount(token: string | null): Promise<null> {
       return null
     })
   }, 350)
+}
+
+/**
+ * Xóa tài khoản như UserService.DeleteAccountAsync (FR-AUTH-09, BR-08), cùng thứ tự kiểm tra và mã lỗi.
+ * Dữ liệu giả chưa có lượt thuê và chia tiền nên không bao giờ gặp ACTIVE_TENANCY, OUTSTANDING_BALANCE.
+ */
+export function mockDeleteAccount(token: string | null, password: string): Promise<null> {
+  return simulate(() => {
+    if (!password) throw invalid({ password: ['Password is required.'] })
+    const user = userOf(token)
+    if (user.role === 'Admin') throw new ApiError(403, 'ADMIN_CANNOT_BE_DELETED')
+    if (user.password !== password) throw new ApiError(400, 'PASSWORD_INCORRECT')
+    return mutate((data) => {
+      data.users = data.users.filter((u) => u.id !== user.id)
+      data.deletedUsers.push({ id: user.id, email: user.email, phone: user.phone, deletedAt: new Date().toISOString() })
+      delete data.profiles[user.id]
+      delete data.payoutAccounts[user.id]
+      // Thu hồi mọi phiên: dùng lại refresh token cũ thì nhận SESSION_REVOKED như backend
+      for (const v of Object.values(data.refreshTokens)) if (v.userId === user.id) v.revoked = true
+      for (const [t, v] of Object.entries(data.accessTokens)) if (v.userId === user.id) delete data.accessTokens[t]
+      return null
+    })
+  }, 600)
 }

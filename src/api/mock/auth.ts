@@ -2,7 +2,7 @@ import type { AuthResponse, OtpSent, RegisterInput } from '@/types/auth'
 import { isEmail, isStrongPassword, normalizePhone } from '@/lib/validate'
 import { ApiError } from '../client'
 import { invalid, simulate } from './delay'
-import { issueTokens, MOCK_OTP, mutate, OTP_RESEND_SECONDS, OTP_VALID_SECONDS, userOf, type MockUser } from './db'
+import { isRecentlyDeleted, issueTokens, MOCK_OTP, mutate, OTP_RESEND_SECONDS, OTP_VALID_SECONDS, userOf, type MockUser } from './db'
 
 // Bản giả của AuthController.cs: cùng mã lỗi, cùng thứ tự kiểm tra để giao diện đi đúng các nhánh lỗi.
 // Mã OTP luôn là 123456. Đọc src/api/mock/db.ts để biết tài khoản mẫu.
@@ -72,6 +72,8 @@ export function mockRegister(input: RegisterInput): Promise<OtpSent> {
       if (Object.keys(errors).length) throw invalid(errors)
 
       const email = input.email.trim().toLowerCase()
+      // BR-08: email hoặc số điện thoại của tài khoản vừa xóa chưa đăng ký lại được trong 24 giờ
+      if (isRecentlyDeleted(data, email, phone)) throw new ApiError(409, 'ACCOUNT_RECENTLY_DELETED')
       const sameEmail = data.users.find((u) => u.email === email)
       if (sameEmail?.isVerified) throw new ApiError(409, 'EMAIL_ALREADY_REGISTERED')
       if (phone && data.users.some((u) => u.phone === phone && u.email !== email)) throw new ApiError(409, 'PHONE_ALREADY_REGISTERED')

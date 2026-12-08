@@ -118,6 +118,8 @@ function isBlocked(data: Db, blockerId: string, blockedId: string) {
 function personOf(data: Db, c: MockConversation, userId: string): PersonSummary {
   const user = data.users.find((u) => u.id === userId)
   if (user) return { id: user.id, fullName: user.fullName, avatarUrl: null }
+  // Người dùng đã xóa tài khoản (BR-08): tên thành "Deleted user", ảnh ẩn
+  if (data.deletedUsers.some((u) => u.id === userId)) return { id: userId, fullName: 'Deleted user', avatarUrl: null }
   const room = roomOf(c.roomId)
   return room ? landlordOf(room) : { id: userId, fullName: 'Deleted user', avatarUrl: null }
 }
