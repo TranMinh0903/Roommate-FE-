@@ -1847,7 +1847,6 @@ export const vi = {
     eyebrow: 'Đang làm',
     text: 'Màn này đã có thiết kế và sẽ được làm ở các tuần sau.',
     pages: {
-      newListing: 'Đăng phòng',
       guide: 'Cẩm nang thuê trọ',
       terms: 'Điều khoản sử dụng',
       privacy: 'Chính sách quyền riêng tư',

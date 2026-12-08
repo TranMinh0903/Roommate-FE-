@@ -1843,7 +1843,6 @@ export const en: Messages = {
     eyebrow: 'In progress',
     text: 'This screen is designed and will be built in the coming weeks.',
     pages: {
-      newListing: 'Post a room',
       guide: 'Renting guide',
       terms: 'Terms of Service',
       privacy: 'Privacy Policy',
