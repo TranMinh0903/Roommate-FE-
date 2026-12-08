@@ -8,6 +8,10 @@ interface ImportMetaEnv {
   readonly VITE_MAP_TILE_URL?: string
   /** Dòng ghi nguồn bản đồ, bắt buộc theo điều khoản của nhà cung cấp */
   readonly VITE_MAP_ATTRIBUTION?: string
+  /** Client ID loại Web application của Google (trùng GoogleAuth:WebClientId của backend). Trống: ẩn nút Google */
+  readonly VITE_GOOGLE_CLIENT_ID?: string
+  /** App ID của Facebook (trùng FacebookAuth:AppId của backend). Trống: ẩn nút Facebook */
+  readonly VITE_FACEBOOK_APP_ID?: string
 }
 
 interface ImportMeta {
