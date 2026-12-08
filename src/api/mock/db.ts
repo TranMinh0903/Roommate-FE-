@@ -1,6 +1,6 @@
 import type { PayoutAccount, ProfileGender, User } from '@/types/auth'
 import type { ChatMessage } from '@/types/chat'
-import type { Appointment } from '@/types/roomDetail'
+import type { Appointment, PersonSummary } from '@/types/roomDetail'
 import { ApiError } from '../client'
 import { APPOINTMENT_LIFECYCLE, DELETED_ACCOUNT_REUSE_HOURS } from '@/lib/rules'
 import { mockRooms } from './data'
@@ -16,6 +16,26 @@ import { mockRooms } from './data'
 export const MOCK_PASSWORD = 'Matkhau@123'
 /** Người thuê mẫu sinhvien@roommate.vn: có sẵn tin đã lưu, lịch hẹn và hội thoại mẫu */
 export const SAMPLE_TENANT_ID = '0193c0de-3000-7000-8000-000000000001'
+/** Chủ trọ mẫu chutro@roommate.vn: chủ hai dãy trọ (SAMPLE_LANDLORD_PROPERTY_IDS trong data.ts), có sẵn lịch xem phòng và hội thoại mẫu */
+export const SAMPLE_LANDLORD_ID = '0193c0de-3000-7000-8000-000000000002'
+
+/**
+ * Người thuê giả đặt lịch xem phòng của chủ trọ mẫu (lịch hẹn, hội thoại mẫu). Không đăng nhập được; tên hiện trong lịch hẹn
+ * và trong Tin nhắn của chủ trọ mẫu (src/api/mock/chat.ts tra tên ở đây).
+ */
+export const SAMPLE_VIEWERS: PersonSummary[] = [
+  'Lê Quốc Bảo',
+  'Nguyễn Thu Hà',
+  'Phạm Gia Huy',
+  'Võ Ngọc Trâm',
+  'Trần Đức Thịnh',
+  'Đỗ Khánh Linh',
+  'Bùi Hoàng Long',
+  'Hồ Bảo Ngọc',
+  'Lý Thanh Tùng',
+  'Đặng Mai Phương',
+  'Phan Minh Khôi',
+].map((fullName, i) => ({ id: `0193c0de-5000-7000-8000-${String(i + 1).padStart(12, '0')}`, fullName, avatarUrl: null }))
 export const MOCK_OTP = '123456'
 
 const ACCESS_MINUTES = 15
@@ -60,6 +80,8 @@ export type Db = {
   viewed: Record<string, { roomId: string; at: string }[]>
   /** Đã thêm lịch hẹn mẫu cho người thuê mẫu chưa (src/api/mock/appointments.ts) */
   appointmentsSeeded?: boolean
+  /** Đã thêm lịch xem phòng mẫu cho chủ trọ mẫu chưa */
+  landlordAppointmentsSeeded?: boolean
   appointments: Appointment[]
   /** Bản cũ chỉ có { id, roomId, tenantId }: src/api/mock/chat.ts tự nâng cấp khi đọc */
   conversations: MockConversation[]
@@ -68,6 +90,8 @@ export type Db = {
   blocks: { blockerId: string; blockedId: string; at: string }[]
   /** Đã thêm hội thoại mẫu cho người thuê mẫu chưa */
   chatSeeded?: boolean
+  /** Đã thêm hội thoại mẫu của người thuê giả với chủ trọ mẫu chưa */
+  landlordChatSeeded?: boolean
   /** Phần hồ sơ ngoài User (giới tính, ngày sinh, trường, ảnh), theo id người dùng: src/api/mock/users.ts */
   profiles: Record<string, { gender: ProfileGender | null; dateOfBirth: string | null; campusId: string | null; avatarUrl: string | null }>
   /** Mã xác nhận đổi email, theo email mới */
@@ -88,7 +112,7 @@ function seed(): Db {
   return {
     users: [
       {
-        id: '0193c0de-3000-7000-8000-000000000001',
+        id: SAMPLE_TENANT_ID,
         role: 'Tenant',
         email: 'sinhvien@roommate.vn',
         fullName: 'Trần Minh Anh',
@@ -98,7 +122,7 @@ function seed(): Db {
         createdAt,
       },
       {
-        id: '0193c0de-3000-7000-8000-000000000002',
+        id: SAMPLE_LANDLORD_ID,
         role: 'Landlord',
         email: 'chutro@roommate.vn',
         fullName: 'Nguyễn Thị Lan',
