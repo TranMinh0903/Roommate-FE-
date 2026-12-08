@@ -1,0 +1,292 @@
+import type { BlockedUser, ChatMessage, ChatRoomCard, Conversation, MessagePage } from '@/types/chat'
+import type { PersonSummary } from '@/types/roomDetail'
+import { CHAT } from '@/lib/rules'
+import { ApiError } from '../client'
+import { emitRealtime } from '../realtimeBus'
+import { mockRooms, type MockRoom } from './data'
+import { invalid, simulate } from './delay'
+import { mutate, read, requireRole, SAMPLE_TENANT_ID, userOf, type Db, type MockConversation } from './db'
+import { detailOf } from './rooms'
+
+// Bản giả của ChatService (backend): hội thoại hỏi phòng, tin nhắn, đã xem, chặn. Có cùng kiểm tra và mã lỗi như backend.
+// Sự kiện realtime ("message", "read") phát qua emitRealtime (src/api/realtimeBus.ts) thay cho SignalR.
+// Để thử được giao diện realtime: tin đầu tiên người thuê gửi trong một hội thoại, chủ trọ giả "xem" sau 2 giây và
+// trả lời một lần sau 4 giây. Chủ trọ giả không có tài khoản đăng nhập được (chỉ có tên lấy từ tin phòng).
+
+const MINUTE = 60_000
+
+type OldConversation = { id: string; roomId: string; tenantId: string }
+
+function roomOf(roomId: string): MockRoom | undefined {
+  return mockRooms.find((r) => r.id === roomId)
+}
+
+function landlordOf(room: MockRoom): PersonSummary {
+  const { id, fullName } = detailOf(room, false).landlord
+  return { id, fullName, avatarUrl: null }
+}
+
+function nextMessageId(data: Db): number {
+  return data.messages.reduce((max, m) => Math.max(max, m.id), 1000) + 1
+}
+
+function newConversation(data: Db, room: MockRoom, tenantId: string, at: number): MockConversation {
+  const createdAt = new Date(at).toISOString()
+  const conversation: MockConversation = {
+    id: crypto.randomUUID(),
+    type: 'RoomInquiry',
+    roomId: room.id,
+    userAId: tenantId,
+    userBId: landlordOf(room).id,
+    userALastReadId: null,
+    userBLastReadId: null,
+    createdAt,
+    lastMessageAt: createdAt,
+  }
+  data.conversations.push(conversation)
+  // BR-30: cuộc chat tự đính kèm thẻ phòng ở đầu
+  data.messages.push({ id: nextMessageId(data), conversationId: conversation.id, senderId: null, type: 'RoomCard', content: room.title, imageUrls: [], createdAt })
+  return conversation
+}
+
+function addText(data: Db, c: MockConversation, senderId: string, content: string, at: number): ChatMessage {
+  const message: ChatMessage = { id: nextMessageId(data), conversationId: c.id, senderId, type: 'Text', content, imageUrls: [], createdAt: new Date(at).toISOString() }
+  data.messages.push(message)
+  c.lastMessageAt = message.createdAt
+  // Người gửi đã xem tin của chính mình
+  if (senderId === c.userAId) c.userALastReadId = message.id
+  else c.userBLastReadId = message.id
+  return message
+}
+
+/** Dữ liệu cũ (trước khi có màn Tin nhắn) chỉ lưu { id, roomId, tenantId }; thêm hội thoại mẫu cho người thuê mẫu một lần */
+function prepare(data: Db) {
+  data.conversations = data.conversations.flatMap((raw) => {
+    const c = raw as MockConversation | OldConversation
+    if ('userAId' in c) return [c]
+    const room = roomOf(c.roomId)
+    if (!room) return []
+    const createdAt = new Date().toISOString()
+    data.messages.push({ id: nextMessageId(data), conversationId: c.id, senderId: null, type: 'RoomCard', content: room.title, imageUrls: [], createdAt })
+    return [{ id: c.id, type: 'RoomInquiry', roomId: room.id, userAId: c.tenantId, userBId: landlordOf(room).id, userALastReadId: null, userBLastReadId: null, createdAt, lastMessageAt: createdAt } satisfies MockConversation]
+  })
+  if (data.chatSeeded) return
+  data.chatSeeded = true
+  if (!data.users.some((u) => u.id === SAMPLE_TENANT_ID) || data.conversations.some((c) => c.userAId === SAMPLE_TENANT_ID)) return
+
+  const now = Date.now()
+  const at = (minutesAgo: number) => now - minutesAgo * MINUTE
+  const tenant = SAMPLE_TENANT_ID
+
+  // Phòng có lịch hẹn đã xác nhận (src/api/mock/appointments.ts): đã đọc hết
+  const first = mockRooms[4 % mockRooms.length]
+  const a = newConversation(data, first, tenant, at(26 * 60))
+  const landlordA = a.userBId
+  addText(data, a, tenant, 'Chào anh/chị, phòng này còn trống không ạ? Em là sinh viên năm hai.', at(26 * 60 - 1))
+  addText(data, a, landlordA, 'Còn em nhé. Em qua xem lúc nào cũng được, nhớ đặt lịch trong app giúp chị.', at(25 * 60))
+  addText(data, a, tenant, 'Dạ em vừa đặt lịch sáng mai 9:30 rồi ạ.', at(24 * 60))
+  const lastA = addText(data, a, landlordA, 'Ok em, chị xác nhận rồi. Tới cổng thì gọi chị nhé.', at(3 * 60))
+  a.userALastReadId = lastA.id
+
+  // Phòng có lịch đang chờ: chủ trọ nhắn hai tin chưa đọc
+  const second = mockRooms[11 % mockRooms.length]
+  const b = newConversation(data, second, tenant, at(5 * 60))
+  const landlordB = b.userBId
+  addText(data, b, tenant, 'Phòng có chỗ để xe máy không ạ? Gửi xe có tính thêm tiền không?', at(5 * 60 - 2))
+  b.userBLastReadId = data.messages[data.messages.length - 1].id
+  addText(data, b, landlordB, 'Có em, để xe trong nhà, tính chung 100 nghìn mỗi người.', at(40))
+  addText(data, b, landlordB, 'Cổng khóa vân tay nên về trễ cũng được nha.', at(38))
+}
+
+function isParticipant(c: MockConversation, userId: string) {
+  return c.userAId === userId || c.userBId === userId
+}
+
+function findConversation(data: Db, id: string, userId: string): MockConversation {
+  const c = data.conversations.find((x) => x.id === id)
+  if (!c || !isParticipant(c, userId)) throw new ApiError(404, 'CONVERSATION_NOT_FOUND')
+  return c
+}
+
+function isBlocked(data: Db, blockerId: string, blockedId: string) {
+  return data.blocks.some((b) => b.blockerId === blockerId && b.blockedId === blockedId)
+}
+
+function personOf(data: Db, c: MockConversation, userId: string): PersonSummary {
+  const user = data.users.find((u) => u.id === userId)
+  if (user) return { id: user.id, fullName: user.fullName, avatarUrl: null }
+  const room = roomOf(c.roomId)
+  return room ? landlordOf(room) : { id: userId, fullName: 'Deleted user', avatarUrl: null }
+}
+
+function roomCard(roomId: string): ChatRoomCard | null {
+  const room = roomOf(roomId)
+  if (!room) return null
+  return { id: room.id, title: room.title, coverImageUrl: room.coverImageUrl, monthlyRent: room.monthlyRent, status: room.status, isAvailable: room.status !== 'Hidden' }
+}
+
+function toConversation(data: Db, c: MockConversation, userId: string): Conversation {
+  const mine = c.userAId === userId
+  const otherId = mine ? c.userBId : c.userAId
+  const myLastRead = mine ? c.userALastReadId : c.userBLastReadId
+  const messages = data.messages.filter((m) => m.conversationId === c.id)
+  const last = messages.reduce<ChatMessage | null>((best, m) => (!best || m.id > best.id ? m : best), null)
+  return {
+    id: c.id,
+    type: c.type,
+    room: roomCard(c.roomId),
+    otherUser: personOf(data, c, otherId),
+    lastMessage: last,
+    // Giống ChatRepository.CountUnreadAsync: tin của người khác (không tính thẻ phòng, tin hệ thống) sau mốc đã xem
+    unreadCount: messages.filter((m) => m.senderId !== null && m.senderId !== userId && m.id > (myLastRead ?? 0)).length,
+    myLastReadMessageId: myLastRead,
+    otherLastReadMessageId: mine ? c.userBLastReadId : c.userALastReadId,
+    iBlocked: isBlocked(data, userId, otherId),
+    blockedMe: isBlocked(data, otherId, userId),
+    lastMessageAt: c.lastMessageAt,
+    createdAt: c.createdAt,
+    household: null,
+  }
+}
+
+export function mockStartConversation(roomId: string, token: string | null): Promise<Conversation> {
+  return simulate(() => {
+    const user = requireRole(token, 'Tenant')
+    const room = roomOf(roomId)
+    if (!room || room.status === 'Hidden') throw new ApiError(404, 'ROOM_NOT_FOUND')
+    return mutate((data) => {
+      prepare(data)
+      const existing = data.conversations.find((c) => c.roomId === roomId && c.userAId === user.id)
+      return toConversation(data, existing ?? newConversation(data, room, user.id, Date.now()), user.id)
+    })
+  }, 300)
+}
+
+export function mockConversations(token: string | null): Promise<Conversation[]> {
+  return simulate(() => {
+    const user = userOf(token)
+    return mutate((data) => {
+      prepare(data)
+      return data.conversations
+        .filter((c) => isParticipant(c, user.id))
+        .sort((a, b) => Date.parse(b.lastMessageAt) - Date.parse(a.lastMessageAt))
+        .map((c) => toConversation(data, c, user.id))
+    })
+  })
+}
+
+export function mockConversation(id: string, token: string | null): Promise<Conversation> {
+  return simulate(() => {
+    const user = userOf(token)
+    return mutate((data) => {
+      prepare(data)
+      return toConversation(data, findConversation(data, id, user.id), user.id)
+    })
+  }, 200)
+}
+
+export function mockMessages(id: string, token: string | null, before: number | null, limit: number): Promise<MessagePage> {
+  return simulate(() => {
+    const user = userOf(token)
+    return mutate((data) => {
+      prepare(data)
+      findConversation(data, id, user.id)
+      const size = Math.min(Math.max(limit, 1), 100)
+      const items = data.messages
+        .filter((m) => m.conversationId === id && (before === null || m.id < before))
+        .sort((a, b) => b.id - a.id)
+        .slice(0, size)
+      return { items, nextBefore: items.length === size ? items[items.length - 1].id : null }
+    })
+  }, 250)
+}
+
+export function mockSendMessage(id: string, token: string | null, content: string): Promise<ChatMessage> {
+  return simulate(() => {
+    const user = userOf(token)
+    const text = content.trim()
+    if (!text) throw invalid({ content: ['Write a message or attach a photo.'] })
+    if (text.length > CHAT.contentMax) throw invalid({ content: [`A message can have at most ${CHAT.contentMax} characters.`] })
+    const { message, conversation, firstFromTenant } = mutate((data) => {
+      const c = findConversation(data, id, user.id)
+      const otherId = c.userAId === user.id ? c.userBId : c.userAId
+      if (isBlocked(data, otherId, user.id)) throw new ApiError(403, 'BLOCKED_BY_USER')
+      const firstFromTenant = user.id === c.userAId && !c.autoReplied && !isBlocked(data, user.id, otherId)
+      if (firstFromTenant) c.autoReplied = true
+      return { message: addText(data, c, user.id, text, Date.now()), conversation: { ...c }, firstFromTenant }
+    })
+    emitRealtime('message', message)
+    if (firstFromTenant) simulateLandlord(conversation, message)
+    return message
+  }, 300)
+}
+
+/** Chủ trọ giả xem tin rồi trả lời một lần, để thấy "Đã xem" và tin đến theo thời gian thực */
+function simulateLandlord(c: MockConversation, message: ChatMessage) {
+  window.setTimeout(() => {
+    mutate((data) => {
+      const live = data.conversations.find((x) => x.id === c.id)
+      if (live) live.userBLastReadId = Math.max(live.userBLastReadId ?? 0, message.id)
+    })
+    emitRealtime('read', { conversationId: c.id, userId: c.userBId, lastReadMessageId: message.id })
+  }, 2000)
+  window.setTimeout(() => {
+    const reply = mutate((data) => {
+      const live = data.conversations.find((x) => x.id === c.id)
+      if (!live || isBlocked(data, live.userAId, live.userBId)) return null
+      return addText(data, live, live.userBId, 'Chào bạn, mình nhận được tin rồi nhé. Bạn muốn qua xem phòng hôm nào?', Date.now())
+    })
+    if (reply) emitRealtime('message', reply)
+  }, 4000)
+}
+
+export function mockMarkRead(id: string, token: string | null, lastMessageId: number): Promise<Conversation> {
+  return simulate(() => {
+    const user = userOf(token)
+    return mutate((data) => {
+      const c = findConversation(data, id, user.id)
+      if (!data.messages.some((m) => m.id === lastMessageId && m.conversationId === id))
+        throw invalid({ lastMessageId: ['Send the id of a message in this conversation.'] })
+      // Không lùi mốc đã xem
+      if (c.userAId === user.id) c.userALastReadId = Math.max(c.userALastReadId ?? 0, lastMessageId)
+      else c.userBLastReadId = Math.max(c.userBLastReadId ?? 0, lastMessageId)
+      return toConversation(data, c, user.id)
+    })
+  }, 150)
+}
+
+export function mockBlock(userId: string, token: string | null): Promise<null> {
+  return simulate(() => {
+    const user = userOf(token)
+    if (userId === user.id) throw new ApiError(400, 'VALIDATION_FAILED')
+    return mutate((data) => {
+      if (!isBlocked(data, user.id, userId)) data.blocks.push({ blockerId: user.id, blockedId: userId, at: new Date().toISOString() })
+      return null
+    })
+  })
+}
+
+export function mockUnblock(userId: string, token: string | null): Promise<null> {
+  return simulate(() => {
+    const user = userOf(token)
+    return mutate((data) => {
+      data.blocks = data.blocks.filter((b) => !(b.blockerId === user.id && b.blockedId === userId))
+      return null
+    })
+  })
+}
+
+export function mockBlocks(token: string | null): Promise<BlockedUser[]> {
+  return simulate(() => {
+    const user = userOf(token)
+    return read((data) =>
+      data.blocks
+        .filter((b) => b.blockerId === user.id)
+        .map((b) => {
+          const c = data.conversations.find((x) => isParticipant(x, b.blockedId))
+          const person = c ? personOf(data, c, b.blockedId) : { id: b.blockedId, fullName: 'Deleted user', avatarUrl: null }
+          return { user: person, blockedAt: b.at }
+        }),
+    )
+  })
+}

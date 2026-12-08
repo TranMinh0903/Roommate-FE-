@@ -1,5 +1,5 @@
 import type { PagedResult } from '@/types/api'
-import type { Appointment, Conversation, CostEstimate, CostLine, FeeBillingType, PublicProperty, Review, RoomDetail, RoomReviews, SavedRoom, WaterBillingType } from '@/types/roomDetail'
+import type { Appointment, CostEstimate, CostLine, FeeBillingType, PublicProperty, Review, RoomDetail, RoomReviews, SavedRoom, WaterBillingType } from '@/types/roomDetail'
 import { APPOINTMENT, COST, REVIEW_PAGE_SIZE, SAVED_MAX, VIEWED_MAX } from '@/lib/rules'
 import { ApiError } from '../client'
 import { amenities, campuses, mockRooms, type MockRoom } from './data'
@@ -307,21 +307,6 @@ export function mockCreateAppointment(roomId: string, token: string | null, sche
       return appointment
     })
   }, 500)
-}
-
-export function mockStartConversation(roomId: string, token: string | null): Promise<Conversation> {
-  return simulate(() => {
-    const user = requireRole(token, 'Tenant')
-    findRoom(roomId)
-    return mutate((data) => {
-      let conversation = data.conversations.find((c) => c.roomId === roomId && c.tenantId === user.id)
-      if (!conversation) {
-        conversation = { id: crypto.randomUUID(), roomId, tenantId: user.id }
-        data.conversations.push(conversation)
-      }
-      return { id: conversation.id, type: 'RoomInquiry' }
-    })
-  }, 300)
 }
 
 // ---- Tin đã lưu, phòng đã xem ----

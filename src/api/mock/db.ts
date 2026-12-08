@@ -1,10 +1,11 @@
 import type { User } from '@/types/auth'
+import type { ChatMessage } from '@/types/chat'
 import type { Appointment } from '@/types/roomDetail'
 import { ApiError } from '../client'
 import { APPOINTMENT_LIFECYCLE } from '@/lib/rules'
 import { mockRooms } from './data'
 
-// "Cơ sở dữ liệu" của chế độ dữ liệu giả: tài khoản, phiên đăng nhập, tin đã lưu, phòng đã xem, lịch hẹn.
+// "Cơ sở dữ liệu" của chế độ dữ liệu giả: tài khoản, phiên đăng nhập, tin đã lưu, phòng đã xem, lịch hẹn, tin nhắn.
 // Lưu ở localStorage để tải lại trang vẫn còn đăng nhập. Xóa key `roommate.mock.db` (hoặc gọi resetMockDb trong Console) để làm lại từ đầu.
 //
 // Tài khoản mẫu (mật khẩu đều là Matkhau@123):
@@ -13,6 +14,8 @@ import { mockRooms } from './data'
 // Mã OTP luôn là 123456.
 
 export const MOCK_PASSWORD = 'Matkhau@123'
+/** Người thuê mẫu sinhvien@roommate.vn: có sẵn tin đã lưu, lịch hẹn và hội thoại mẫu */
+export const SAMPLE_TENANT_ID = '0193c0de-3000-7000-8000-000000000001'
 export const MOCK_OTP = '123456'
 
 const ACCESS_MINUTES = 15
@@ -23,6 +26,21 @@ export const OTP_RESEND_SECONDS = 60
 export type MockUser = User & { password: string; createdAt: string }
 
 type OtpTicket = { email: string; expiresAt: string; resendAt: string; sends: number; attempts: number }
+
+/** Hội thoại hỏi phòng giả: userA là người thuê, userB là chủ trọ của phòng (src/api/mock/chat.ts) */
+export type MockConversation = {
+  id: string
+  type: 'RoomInquiry'
+  roomId: string
+  userAId: string
+  userBId: string
+  userALastReadId: number | null
+  userBLastReadId: number | null
+  createdAt: string
+  lastMessageAt: string
+  /** Chủ trọ giả đã tự trả lời một lần chưa */
+  autoReplied?: boolean
+}
 
 export type Db = {
   users: MockUser[]
@@ -36,7 +54,13 @@ export type Db = {
   /** Đã thêm lịch hẹn mẫu cho người thuê mẫu chưa (src/api/mock/appointments.ts) */
   appointmentsSeeded?: boolean
   appointments: Appointment[]
-  conversations: { id: string; roomId: string; tenantId: string }[]
+  /** Bản cũ chỉ có { id, roomId, tenantId }: src/api/mock/chat.ts tự nâng cấp khi đọc */
+  conversations: MockConversation[]
+  messages: ChatMessage[]
+  /** Ai chặn ai (BR-31) */
+  blocks: { blockerId: string; blockedId: string; at: string }[]
+  /** Đã thêm hội thoại mẫu cho người thuê mẫu chưa */
+  chatSeeded?: boolean
 }
 
 const KEY = 'roommate.mock.db'
@@ -80,6 +104,8 @@ function seed(): Db {
     viewed: {},
     appointments: [],
     conversations: [],
+    messages: [],
+    blocks: [],
   }
 }
 

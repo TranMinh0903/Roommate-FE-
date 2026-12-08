@@ -43,7 +43,9 @@ src/
     rooms.ts        Tìm phòng, bản đồ, chi tiết phòng, hiện số, ước tính chi phí, đánh giá, đặt lịch, mở chat
     saved.ts        Tin đã lưu, phòng đã xem
     appointments.ts Lịch hẹn của người thuê, hủy lịch
-    reports.ts      Báo cáo tin
+    chat.ts         Hội thoại, tin nhắn, đã xem, chặn
+    realtime.ts     Kết nối SignalR /hubs/realtime: tin mới, "đã xem", tự nối lại
+    reports.ts      Báo cáo tin phòng, báo cáo cuộc trò chuyện
     mock/           Dữ liệu giả (tài khoản, phòng, tin đã lưu...), dùng khi chưa nối backend
   auth/             Phiên đăng nhập (session.ts), chặn trang theo vai trò (RequireAuth.tsx)
   i18n/             Song ngữ: index.ts khởi tạo, locales/vi.ts (bản gốc) và locales/en.ts
@@ -61,6 +63,7 @@ src/
     room/           Chi tiết phòng: ảnh, liên hệ, các khối thông tin, ước tính chi phí, đánh giá, đặt lịch, báo cáo
     saved/          Phòng đã lưu và đã xem; useSavedRooms.ts dùng chung cho mọi nút tim
     appointments/   Lịch hẹn xem phòng của người thuê: thẻ lịch, hộp hủy lịch
+    messages/       Tin nhắn: danh sách hội thoại, khung chat, ô soạn tin; useChat.ts giữ trạng thái và nghe realtime
   hooks/            useAsync (gọi API, theo dõi đang tải và lỗi, nhớ kết quả gần đây), useMediaQuery
   lib/              Định dạng tiền, khoảng cách, thời gian theo ngôn ngữ; chữ cho giá trị của backend; kiểm tra ô nhập; giới hạn lấy từ SRS; hiệu ứng chuyển trang (viewTransition.ts)
   pages/            Trang giữ chỗ cho màn chưa code, trang 404
@@ -103,7 +106,7 @@ Chế độ dữ liệu giả có sẵn tài khoản (mật khẩu đều là `M
 
 | Tài khoản | Vai trò |
 | --- | --- |
-| `sinhvien@roommate.vn` hoặc `0901 234 567` | Người thuê (đã lưu sẵn 6 tin; lần đầu mở Lịch hẹn có sẵn 6 lịch đủ các trạng thái) |
+| `sinhvien@roommate.vn` hoặc `0901 234 567` | Người thuê (đã lưu sẵn 6 tin; lần đầu mở Lịch hẹn có sẵn 6 lịch đủ các trạng thái, Tin nhắn có sẵn 2 cuộc trò chuyện) |
 | `chutro@roommate.vn` hoặc `0912 345 678` | Chủ trọ |
 
 Dữ liệu giả lưu ở trình duyệt (key `roommate.mock.db`). Muốn làm lại từ đầu: mở Console của trình duyệt (F12) gõ `resetMockDb()` rồi tải lại trang.
@@ -154,10 +157,19 @@ Máy chủ ô bản đồ của OpenStreetMap chỉ cho dùng ít (đồ án, ch
 | `/da-luu` | Phòng đã lưu | Đã code, chỉ Người thuê |
 | `/da-xem` | Phòng đã xem | Đã code, chỉ Người thuê |
 | `/lich-hen` | Lịch hẹn xem phòng | Đã code, chỉ Người thuê (lọc theo trạng thái, hủy lịch kèm lý do, nhắn chủ trọ, đặt lịch khác). `?loc=sap-toi`, `da-ket-thuc`, `cho-xac-nhan`, `da-xac-nhan`, `da-dien-ra`, `bi-tu-choi`, `da-huy`, `het-han` |
-| `/tin-nhan` | Tin nhắn | Có thiết kế, chưa code (cần đăng nhập) |
+| `/tin-nhan` | Tin nhắn | Đã code, cần đăng nhập (realtime, đã xem, số chưa đọc, chặn, báo cáo). `?hoi-thoai=<id>` mở thẳng một cuộc trò chuyện |
 | `/chu-tro/day-tro` | Dãy trọ của tôi | Có thiết kế, chưa code (chỉ Chủ trọ) |
 | `/chu-tro/dang-phong` | Đăng phòng | Có thiết kế, chưa code (chỉ Chủ trọ) |
 | `/chu-tro/lich-xem` | Lịch xem phòng | Có thiết kế, chưa code (chỉ Chủ trọ) |
+
+### Tin nhắn
+
+- Danh sách và tin nhắn tải qua REST (`src/api/chat.ts`); tin mới và "đã xem" của người kia tới qua SignalR `/hubs/realtime` (`src/api/realtime.ts`), token gửi qua query `access_token` như backend yêu cầu. Chỉ mở kết nối khi đang ở màn Tin nhắn.
+- Mất kết nối thì tự nối lại và báo trên khung chat; nối lại xong thì tải lại danh sách và tin mới nhất để không sót tin.
+- Đang mở một cuộc trò chuyện và tab đang hiện thì tự đánh dấu đã xem (`POST /read`). Tiêu đề tab có số tin chưa đọc.
+- Enter để gửi, Shift + Enter xuống dòng; đang gõ dấu bằng bộ gõ (IME) thì Enter không gửi.
+- **Chưa gửi được ảnh từ web:** backend nhận `imageUrls` là link Cloudinary nhưng chưa có API tải ảnh lên. Ảnh do app gửi vẫn hiện được.
+- Chế độ dữ liệu giả: tin đầu tiên bạn gửi trong một cuộc trò chuyện, chủ trọ giả "xem" sau 2 giây và trả lời sau 4 giây, để thử được phần realtime.
 
 ### Lịch hẹn xem phòng
 

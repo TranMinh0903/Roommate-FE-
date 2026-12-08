@@ -1,5 +1,5 @@
 // Trang chi tiết phòng, đánh giá, ước tính chi phí, lịch hẹn, tin đã lưu.
-// Khớp RoomMate.Domain/DTO/ResponseModel: SearchResponses.cs, ReviewResponses.cs, AppointmentResponses.cs, ChatResponses.cs.
+// Khớp RoomMate.Domain/DTO/ResponseModel: SearchResponses.cs, ReviewResponses.cs, AppointmentResponses.cs. Tin nhắn: src/types/chat.ts.
 
 import type { PagedResult } from './api'
 import type { Amenity, CampusTravel, GenderRestriction, RoomStatus, RoomSummary, RoomType } from './room'
@@ -153,12 +153,6 @@ export interface Appointment {
   cancelledById: string | null
   createdAt: string
   updatedAt: string
-}
-
-/** Chỉ cần id để mở trang Tin nhắn; các trường khác dùng khi làm màn chat */
-export interface Conversation {
-  id: string
-  type: string
 }
 
 /** Tin đã lưu hoặc phòng đã xem. isAvailable = false: tin đã gỡ hoặc ngừng hiển thị (BR-37) */

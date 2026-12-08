@@ -49,7 +49,7 @@ const router = createBrowserRouter([
         element: <RequireAuth />,
         children: [
           { path: paths.changePassword, lazy: page(() => import('./features/account/ChangePasswordPage')) },
-          { path: paths.messages, element: placeholder('messages') },
+          { path: paths.messages, lazy: page(() => import('./features/messages/MessagesPage')) },
         ],
       },
 

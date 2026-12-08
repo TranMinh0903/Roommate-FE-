@@ -40,3 +40,9 @@ export const APPOINTMENT = { minLeadHours: 2, maxDaysAhead: 14, earliest: '07:00
  * lịch Đã xác nhận thành Đã diễn ra sau giờ hẹn 2 giờ.
  */
 export const APPOINTMENT_LIFECYCLE = { reasonMax: 500, maxPending: 5, completeAfterHours: 2 } as const
+
+/**
+ * Tin nhắn (BR-31; ChatValidator.MaxContent, MaxImages; ChatService.MaxPageSize): chữ tối đa 2.000 ký tự, tối đa 5 ảnh mỗi tin.
+ * Mỗi lần tải 50 tin (backend nhận tối đa 100).
+ */
+export const CHAT = { contentMax: 2000, imagesMax: 5, pageSize: 50 } as const
