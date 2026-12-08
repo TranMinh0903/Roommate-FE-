@@ -127,7 +127,7 @@ export function ProfileForm() {
       updateSessionUser({ fullName: next.fullName, phone: next.phone })
       toast(t('account.profileSaved'), { tone: 'success' })
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'PHONE_ALREADY_REGISTERED') setErrors({ phone: error.message })
+      if (error instanceof ApiError && (error.code === 'PHONE_ALREADY_REGISTERED' || error.code === 'ACCOUNT_RECENTLY_DELETED')) setErrors({ phone: error.message })
       else if (error instanceof ApiError && error.code === 'VALIDATION_FAILED' && Object.keys(error.fieldErrors).length) {
         // Câu theo từng trường của backend là tiếng Anh: hiện dưới đúng ô
         const server: Errors = {}
