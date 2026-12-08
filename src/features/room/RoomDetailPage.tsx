@@ -55,6 +55,7 @@ export default function RoomDetailPage() {
   const [reporting, setReporting] = useState(false)
   const [params, setParams] = useSearchParams()
   const room = detail.data
+  const ownListing = Boolean(user && room && user.id === room.landlord.id)
   // Mở từ thẻ phòng: có sẵn ảnh bìa, tên, giá để hiện ngay trong lúc tải chi tiết (và để ảnh bay vào đúng chỗ)
   const preview = (location.state as { preview?: RoomSummary } | null)?.preview
 
@@ -203,7 +204,12 @@ export default function RoomDetailPage() {
               <PriceSection room={roomSorted} />
               <CostSection room={roomSorted} />
               <AmenitiesSection room={roomSorted} />
-              <LandlordSection room={roomSorted} onChat={!user || user.role === 'Tenant' ? chat : undefined} onReport={() => requireLogin(() => setReporting(true))} />
+              <LandlordSection
+                room={roomSorted}
+                onChat={!user || user.role === 'Tenant' ? chat : undefined}
+                // Backend không cho chủ trọ báo cáo tin của chính mình (ChatService: REPORT_TARGET_NOT_FOUND)
+                onReport={ownListing ? undefined : () => requireLogin(() => setReporting(true))}
+              />
             </div>
 
             <ReviewsSection roomId={roomSorted.id} />
@@ -211,7 +217,7 @@ export default function RoomDetailPage() {
 
             <MobileBar room={roomSorted} onBook={() => setBooking(true)} />
             {user?.role === 'Tenant' && <BookingDialog room={roomSorted} open={bookingOpen} onClose={closeBooking} />}
-            {user && <ReportDialog roomId={roomSorted.id} open={reporting} onClose={() => setReporting(false)} />}
+            {user && !ownListing && <ReportDialog roomId={roomSorted.id} open={reporting} onClose={() => setReporting(false)} />}
           </>
         )}
       </div>
