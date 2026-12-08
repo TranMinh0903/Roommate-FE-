@@ -776,7 +776,6 @@ export const vi = {
     saveProfile: 'Lưu hồ sơ',
     profileSaved: 'Đã lưu hồ sơ.',
     dobInvalid: 'Ngày sinh phải trước hôm nay và sau năm 1900.',
-    payoutSoon: 'Tài khoản nhận tiền (để in mã VietQR trên hóa đơn) sẽ có ở bản sau.',
     email: {
       change: 'Đổi email',
       title: 'Đổi email đăng nhập',

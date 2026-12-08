@@ -240,7 +240,6 @@ export function ProfileForm() {
         <Button type="submit" size="lg" className={auth.big} loading={busy} disabled={!dirty}>
           {busy ? t('common.saving') : t('account.saveProfile')}
         </Button>
-        {user.role === 'Landlord' && <p className={styles.muted}>{t('account.payoutSoon')}</p>}
       </form>
 
       <EmailChangeDialog open={changingEmail} currentEmail={user.email} onClose={() => setChangingEmail(false)} />

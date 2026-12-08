@@ -772,7 +772,6 @@ export const en: Messages = {
     saveProfile: 'Save profile',
     profileSaved: 'Profile saved.',
     dobInvalid: 'Date of birth must be before today and after 1900.',
-    payoutSoon: 'The payout account (for VietQR codes on invoices) is coming in a later version.',
     email: {
       change: 'Change email',
       title: 'Change sign-in email',
