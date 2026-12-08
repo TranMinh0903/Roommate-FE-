@@ -46,7 +46,7 @@ src/
     chat.ts         Hội thoại, tin nhắn, đã xem, chặn
     realtime.ts     Kết nối SignalR /hubs/realtime: tin mới, "đã xem", tự nối lại
     reports.ts      Báo cáo tin phòng, báo cáo cuộc trò chuyện
-    users.ts        Hồ sơ (GET/PUT /api/users/me), đổi email bằng mã xác nhận
+    users.ts        Hồ sơ (GET/PUT /api/users/me), đổi email bằng mã xác nhận, tài khoản nhận tiền
     uploads.ts      Tải ảnh: xin chữ ký, nén ảnh, gửi thẳng lên Cloudinary (ảnh đại diện, ảnh chat, ảnh phòng)
     mock/           Dữ liệu giả (tài khoản, phòng, tin đã lưu...), dùng khi chưa nối backend
   auth/             Phiên đăng nhập (session.ts), chặn trang theo vai trò (RequireAuth.tsx)
@@ -61,13 +61,13 @@ src/
     landing/        Trang chủ: sections/ là từng khối, content.ts là phần chữ
     search/         Trang tìm kiếm: searchState.ts (bộ lọc ↔ URL ↔ tham số API), bản đồ, bộ lọc, phân trang
     auth/           Đăng nhập, đăng ký (chọn vai trò → thông tin → OTP), quên mật khẩu
-    account/        Tài khoản: sửa hồ sơ (ProfileForm), đổi email (EmailChangeDialog), đổi mật khẩu, thanh tab của khu tài khoản
+    account/        Tài khoản: sửa hồ sơ (ProfileForm), đổi email (EmailChangeDialog), đổi mật khẩu, tài khoản nhận tiền (PayoutAccountCard), thanh tab của khu tài khoản
     room/           Chi tiết phòng: ảnh, liên hệ, các khối thông tin, ước tính chi phí, đánh giá, đặt lịch, báo cáo
     saved/          Phòng đã lưu và đã xem; useSavedRooms.ts dùng chung cho mọi nút tim
     appointments/   Lịch hẹn xem phòng của người thuê: thẻ lịch, hộp hủy lịch
     messages/       Tin nhắn: danh sách hội thoại, khung chat, ô soạn tin; useChat.ts giữ trạng thái và nghe realtime
   hooks/            useAsync (gọi API, theo dõi đang tải và lỗi, nhớ kết quả gần đây), useMediaQuery
-  lib/              Định dạng tiền, khoảng cách, thời gian theo ngôn ngữ; chữ cho giá trị của backend; kiểm tra ô nhập; giới hạn lấy từ SRS; hiệu ứng chuyển trang (viewTransition.ts)
+  lib/              Định dạng tiền, khoảng cách, thời gian theo ngôn ngữ; chữ cho giá trị của backend; kiểm tra ô nhập; giới hạn lấy từ SRS; danh sách ngân hàng VietQR (banks.ts); hiệu ứng chuyển trang (viewTransition.ts)
   pages/            Trang giữ chỗ cho màn chưa code, trang 404
   styles/           tokens.css (màu, bo góc, bóng), global.css, transitions.css (hiệu ứng chuyển trang)
   types/            Kiểu dữ liệu, khớp DTO của backend
@@ -155,7 +155,7 @@ Máy chủ ô bản đồ của OpenStreetMap chỉ cho dùng ít (đồ án, ch
 | `/dang-nhap` | Đăng nhập | Đã code. `?tiep=/da-luu`: đăng nhập xong quay lại trang đó |
 | `/dang-ky` | Đăng ký (vai trò → thông tin → OTP) | Đã code. `?vai-tro=chu-tro` chọn sẵn Chủ trọ |
 | `/quen-mat-khau` | Quên mật khẩu (OTP + mật khẩu mới) | Đã code |
-| `/tai-khoan/doi-mat-khau` | Tài khoản: sửa hồ sơ, đổi email (mã xác nhận), đổi mật khẩu | Đã code, cần đăng nhập |
+| `/tai-khoan/doi-mat-khau` | Tài khoản: sửa hồ sơ, đổi email (mã xác nhận), đổi mật khẩu, tài khoản nhận tiền | Đã code, cần đăng nhập |
 | `/da-luu` | Phòng đã lưu | Đã code, chỉ Người thuê |
 | `/da-xem` | Phòng đã xem | Đã code, chỉ Người thuê |
 | `/lich-hen` | Lịch hẹn xem phòng | Đã code, chỉ Người thuê (lọc theo trạng thái, hủy lịch kèm lý do, nhắn chủ trọ, đặt lịch khác). `?loc=sap-toi`, `da-ket-thuc`, `cho-xac-nhan`, `da-xac-nhan`, `da-dien-ra`, `bi-tu-choi`, `da-huy`, `het-han` |
@@ -172,6 +172,12 @@ Máy chủ ô bản đồ của OpenStreetMap chỉ cho dùng ít (đồ án, ch
 - Enter để gửi, Shift + Enter xuống dòng; đang gõ dấu bằng bộ gõ (IME) thì Enter không gửi.
 - Gửi ảnh: nút ảnh cạnh ô nhập (hoặc dán ảnh), tối đa 5 ảnh mỗi tin (BR-31). Ảnh tải lên Cloudinary ngay khi chọn, có tiến độ trên từng ảnh; nút Gửi chờ ảnh tải xong. Tin chỉ có ảnh cũng gửi được.
 - Chế độ dữ liệu giả: tin đầu tiên bạn gửi trong một cuộc trò chuyện, chủ trọ giả "xem" sau 2 giây và trả lời sau 4 giây, để thử được phần realtime.
+
+### Tài khoản nhận tiền
+
+- Ngân hàng, số tài khoản, tên chủ tài khoản để sinh mã VietQR (FR-AUTH-07). Chủ trọ cần có trước khi gửi hóa đơn (backend báo `PAYOUT_ACCOUNT_REQUIRED`); Người thuê khai báo nếu muốn bạn cùng phòng chuyển tiền chia chung qua mã QR. Cả hai vai trò đều thấy thẻ này.
+- Backend không có danh sách ngân hàng, chỉ nhận mã BIN 6 số và tên ngân hàng. FE giữ danh sách ở `src/lib/banks.ts` (mã BIN theo VietQR). Tài khoản đã lưu với ngân hàng ngoài danh sách (lưu từ app) vẫn hiện và sửa được.
+- Số tài khoản 6 đến 19 chữ số (khoảng trắng, dấu chấm, gạch được bỏ đi). Tên chủ tài khoản được đổi thành chữ in hoa không dấu như trên thẻ (`toBankName` trong `src/lib/validate.ts`, giống `UserValidator.ToBankName`); ô nhập hiện trước tên sẽ được lưu.
 
 ### Lịch hẹn xem phòng
 
