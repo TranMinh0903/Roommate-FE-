@@ -1,4 +1,4 @@
-import type { User } from '@/types/auth'
+import type { ProfileGender, User } from '@/types/auth'
 import type { ChatMessage } from '@/types/chat'
 import type { Appointment } from '@/types/roomDetail'
 import { ApiError } from '../client'
@@ -68,6 +68,10 @@ export type Db = {
   blocks: { blockerId: string; blockedId: string; at: string }[]
   /** Đã thêm hội thoại mẫu cho người thuê mẫu chưa */
   chatSeeded?: boolean
+  /** Phần hồ sơ ngoài User (giới tính, ngày sinh, trường, ảnh), theo id người dùng: src/api/mock/users.ts */
+  profiles: Record<string, { gender: ProfileGender | null; dateOfBirth: string | null; campusId: string | null; avatarUrl: string | null }>
+  /** Mã xác nhận đổi email, theo email mới */
+  emailChangeOtps: OtpTicket[]
 }
 
 const KEY = 'roommate.mock.db'
@@ -113,6 +117,8 @@ function seed(): Db {
     conversations: [],
     messages: [],
     blocks: [],
+    profiles: {},
+    emailChangeOtps: [],
   }
 }
 

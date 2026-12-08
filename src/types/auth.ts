@@ -46,3 +46,48 @@ export interface RegisterInput {
   phone: string | null
   acceptTerms: boolean
 }
+
+// ---- Hồ sơ (UsersController.cs, UserResponses.cs, UserRequests.cs) ----
+
+/** Giới tính trong hồ sơ (khác GenderRestriction của phòng) */
+export type ProfileGender = 'Male' | 'Female' | 'Other'
+
+/** Cơ sở trường người thuê đang học (CampusSummary) */
+export interface CampusSummary {
+  id: string
+  name: string
+  schoolName: string
+  schoolShortName: string | null
+}
+
+/** GET /api/users/me (ProfileResponse) */
+export interface Profile {
+  id: string
+  role: UserRole
+  email: string
+  fullName: string
+  /** Dạng +84xxxxxxxxx */
+  phone: string | null
+  avatarUrl: string | null
+  gender: ProfileGender | null
+  /** "2004-05-10" (DateOnly) */
+  dateOfBirth: string | null
+  /** Chỉ Người thuê */
+  campus: CampusSummary | null
+  /** Chủ trọ đã khai báo tài khoản nhận tiền chưa (FR-AUTH-07) */
+  hasPayoutAccount: boolean
+  createdAt: string
+}
+
+/**
+ * PUT /api/users/me (UpdateProfileRequest): thay TOÀN BỘ hồ sơ, trường để trống là xóa giá trị (gửi lại avatarUrl đang có
+ * nếu không đổi ảnh). campusId chỉ Người thuê gửi được. Họ tên bắt buộc, tối đa 100 ký tự; số điện thoại bắt buộc với Chủ trọ.
+ */
+export interface UpdateProfileInput {
+  fullName: string
+  phone: string | null
+  avatarUrl: string | null
+  gender: ProfileGender | null
+  dateOfBirth: string | null
+  campusId: string | null
+}

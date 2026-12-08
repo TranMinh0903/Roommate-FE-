@@ -55,6 +55,25 @@
   color: var(--ink);
 }
 
+.select {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 12px 28px 12px 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  font: 500 15px/22px var(--font-sans);
+  color: var(--ink);
+  appearance: none;
+  cursor: pointer;
+}
+
+.chev {
+  flex: none;
+  margin: 0 10px 0 -26px;
+  pointer-events: none;
+}
+
 .box input::placeholder {
   color: var(--muted-2);
   font-weight: 400;

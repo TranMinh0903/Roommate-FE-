@@ -1,4 +1,4 @@
-import { useId, useState, type InputHTMLAttributes, type ReactNode } from 'react'
+import { useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react'
 import { useTranslation } from 'react-i18next'
 import { passwordChecks, PASSWORD_RULES } from '@/lib/validate'
 import { Icon, type IconName } from '@/components/ui/Icon'
@@ -40,6 +40,48 @@ export function TextField({ label, icon, error, hint, optional, end, id, ...inpu
       )}
       {error && (
         <span id={`${inputId}-error`} className={styles.error}>
+          {error}
+        </span>
+      )}
+    </div>
+  )
+}
+
+type SelectFieldProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'className'> & {
+  label: ReactNode
+  icon?: IconName
+  error?: string | null
+  hint?: ReactNode
+  optional?: boolean
+  children: ReactNode
+}
+
+/** Ô chọn cùng kiểu với TextField (nhãn, icon, câu báo lỗi), dùng trong form (khác FieldSelect của thanh lọc tìm kiếm) */
+export function SelectField({ label, icon, error, hint, optional, id, children, ...select }: SelectFieldProps) {
+  const autoId = useId()
+  const selectId = id ?? autoId
+  const { t } = useTranslation()
+  const describedBy = [error && `${selectId}-error`, hint && `${selectId}-hint`].filter(Boolean).join(' ') || undefined
+  return (
+    <div className={error ? `${styles.field} ${styles.invalid}` : styles.field}>
+      <label htmlFor={selectId} className={styles.label}>
+        {label}
+        {optional && <span className={styles.optional}> {t('form.optional')}</span>}
+      </label>
+      <div className={styles.box}>
+        {icon && <Icon name={icon} size={18} className={styles.icon} />}
+        <select id={selectId} className={styles.select} aria-invalid={error ? true : undefined} aria-describedby={describedBy} {...select}>
+          {children}
+        </select>
+        <Icon name="chevD" size={14} strokeWidth={2.4} className={styles.chev} />
+      </div>
+      {hint && !error && (
+        <span id={`${selectId}-hint`} className={styles.hint}>
+          {hint}
+        </span>
+      )}
+      {error && (
+        <span id={`${selectId}-error`} className={styles.error}>
           {error}
         </span>
       )}
