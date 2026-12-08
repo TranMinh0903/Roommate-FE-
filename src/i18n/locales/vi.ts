@@ -778,6 +778,8 @@ export const vi = {
       verify: 'Xác nhận đổi email',
       editEmail: 'Nhập email khác',
       done: 'Đã đổi email đăng nhập thành {{email}}.',
+      validIn: 'Mã còn hiệu lực {{time}}.',
+      expired: 'Mã đã hết hạn, bạn bấm Gửi lại mã để nhận mã mới.',
     },
     changePassword: 'Đổi mật khẩu',
     changePasswordSub: 'Đổi xong, các thiết bị khác đang đăng nhập sẽ bị đăng xuất.',

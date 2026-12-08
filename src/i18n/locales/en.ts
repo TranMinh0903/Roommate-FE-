@@ -774,6 +774,8 @@ export const en: Messages = {
       verify: 'Confirm new email',
       editEmail: 'Use another email',
       done: 'Your sign-in email is now {{email}}.',
+      validIn: 'The code is valid for {{time}}.',
+      expired: 'The code has expired. Tap Resend code to get a new one.',
     },
     changePassword: 'Change password',
     changePasswordSub: 'Other devices that are logged in will be logged out.',
