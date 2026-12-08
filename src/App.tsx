@@ -68,7 +68,7 @@ const router = createBrowserRouter([
       {
         element: <RequireAuth roles={['Landlord']} />,
         children: [
-          { path: paths.host.buildings, element: placeholder('buildings') },
+          { path: paths.host.buildings, lazy: page(() => import('./features/properties/PropertiesPage')) },
           { path: paths.host.newListing, element: placeholder('newListing') },
           { path: paths.host.viewings, lazy: page(() => import('./features/viewings/ViewingsPage')) },
         ],
