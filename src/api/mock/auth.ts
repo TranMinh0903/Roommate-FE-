@@ -2,13 +2,24 @@ import type { AuthResponse, OtpSent, RegisterInput } from '@/types/auth'
 import { isEmail, isStrongPassword, normalizePhone } from '@/lib/validate'
 import { ApiError } from '../client'
 import { invalid, simulate } from './delay'
-import { issueTokens, MOCK_OTP, mutate, OTP_MINUTES, OTP_RESEND_SECONDS, userOf, type MockUser } from './db'
+import { issueTokens, MOCK_OTP, mutate, OTP_RESEND_SECONDS, OTP_VALID_SECONDS, userOf, type MockUser } from './db'
 
 // Bản giả của AuthController.cs: cùng mã lỗi, cùng thứ tự kiểm tra để giao diện đi đúng các nhánh lỗi.
 // Mã OTP luôn là 123456. Đọc src/api/mock/db.ts để biết tài khoản mẫu.
 
 const MAX_OTP_ATTEMPTS = 5
 const MAX_SENDS = 5
+/** LoginSettings của backend: sai 5 lần liên tiếp thì khóa đăng nhập 15 phút */
+const MAX_FAILED_LOGINS = 5
+const LOGIN_LOCK_MINUTES = 15
+
+/** "sinhvien@roommate.vn" → "s*******n@roommate.vn", giống AuthService.MaskEmail */
+function maskEmail(email: string): string {
+  const at = email.indexOf('@')
+  const local = email.slice(0, at)
+  const hidden = local.length <= 2 ? `${local[0]}*` : `${local[0]}${'*'.repeat(local.length - 2)}${local[local.length - 1]}`
+  return hidden + email.slice(at)
+}
 
 const later = (ms: number) => new Date(Date.now() + ms).toISOString()
 
@@ -25,7 +36,7 @@ export function sendOtp(tickets: { email: string; expiresAt: string; resendAt: s
   if (existing && existing.sends >= MAX_SENDS) throw new ApiError(429, 'EMAIL_LOCKED')
   const ticket = {
     email,
-    expiresAt: later(OTP_MINUTES * 60_000),
+    expiresAt: later(OTP_VALID_SECONDS * 1000),
     resendAt: later(OTP_RESEND_SECONDS * 1000),
     sends: (existing?.sends ?? 0) + 1,
     attempts: 0,
@@ -108,15 +119,29 @@ export function mockVerifyRegisterOtp(email: string, code: string): Promise<Auth
 }
 
 export function mockLogin(account: string, password: string): Promise<AuthResponse> {
-  return simulate(() =>
-    mutate((data) => {
+  return simulate(() => {
+    // Đếm lần sai phải được lưu lại, mà mutate() không lưu khi bên trong ném lỗi: trả kết quả ra rồi mới ném
+    const outcome = mutate((data): AuthResponse | ApiError => {
       const user = findByAccount(data.users, account)
-      if (!user || user.password !== password) throw new ApiError(401, 'INVALID_CREDENTIALS')
-      if (!user.isVerified) throw new ApiError(403, 'ACCOUNT_NOT_VERIFIED')
+      if (!user) return new ApiError(401, 'INVALID_CREDENTIALS')
+      const now = Date.now()
+      if (user.loginLockedUntil && Date.parse(user.loginLockedUntil) > now)
+        return new ApiError(429, 'LOGIN_LOCKED', {}, Math.ceil((Date.parse(user.loginLockedUntil) - now) / 1000))
+      if (user.password !== password) {
+        user.failedLogins = (user.failedLogins ?? 0) + 1
+        if (user.failedLogins < MAX_FAILED_LOGINS) return new ApiError(401, 'INVALID_CREDENTIALS')
+        user.failedLogins = 0
+        user.loginLockedUntil = later(LOGIN_LOCK_MINUTES * 60_000)
+        return new ApiError(429, 'LOGIN_LOCKED', {}, LOGIN_LOCK_MINUTES * 60)
+      }
+      user.failedLogins = 0
+      user.loginLockedUntil = undefined
+      if (!user.isVerified) return new ApiError(403, 'ACCOUNT_NOT_VERIFIED')
       return { message: 'Signed in successfully.', ...issueTokens(data, user) }
-    }),
-    500,
-  )
+    })
+    if (outcome instanceof ApiError) throw outcome
+    return outcome
+  }, 500)
 }
 
 export function mockRefresh(refreshToken: string): Promise<AuthResponse> {
@@ -164,15 +189,10 @@ export function mockLogoutAll(token: string | null): Promise<null> {
 export function mockForgotPassword(account: string): Promise<OtpSent> {
   return simulate(() =>
     mutate((data) => {
+      // Giống AuthService.ForgotPasswordAsync: không có tài khoản đã xác minh thì báo 404, email trả về luôn được che
       const user = findByAccount(data.users, account)
-      // Backend không cho biết tài khoản có tồn tại hay không (chống dò email)
-      if (!user) {
-        const fake = later(OTP_MINUTES * 60_000)
-        return { message: 'Verification code sent.', email: account.includes('@') ? account.trim().toLowerCase() : 'em•••@•••', expiresAt: fake, resendAvailableAt: later(OTP_RESEND_SECONDS * 1000), sendsRemaining: 4 }
-      }
-      const sent = sendOtp(data.resetOtps, user.email)
-      // Nhập số điện thoại thì chỉ trả email đã che (người nhập chưa chắc là chủ tài khoản)
-      return account.includes('@') ? sent : { ...sent, email: `${user.email.slice(0, 2)}•••@${user.email.split('@')[1]}` }
+      if (!user || !user.isVerified) throw new ApiError(404, 'ACCOUNT_NOT_FOUND')
+      return { ...sendOtp(data.resetOtps, user.email), email: maskEmail(user.email) }
     }),
   )
 }
@@ -184,8 +204,10 @@ export function mockResetPassword(account: string, code: string, newPassword: st
       const user = findByAccount(data.users, account)
       if (!user) throw new ApiError(400, 'OTP_INVALID')
       checkOtp(data.resetOtps, user.email, code.trim())
-      if (user.password === newPassword) throw new ApiError(400, 'PASSWORD_UNCHANGED')
+      // Backend cho đặt lại trùng mật khẩu cũ (không có PASSWORD_UNCHANGED ở bước này) và mở khóa đăng nhập
       user.password = newPassword
+      user.failedLogins = 0
+      user.loginLockedUntil = undefined
       for (const [t, v] of Object.entries(data.refreshTokens)) if (v.userId === user.id) delete data.refreshTokens[t]
       return { message: 'Password reset.' }
     }),

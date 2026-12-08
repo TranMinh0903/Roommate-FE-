@@ -27,6 +27,11 @@ export function formatPhone(phone: string): string {
   return local.length === 10 ? `${local.slice(0, 4)} ${local.slice(4, 7)} ${local.slice(7)}` : local
 }
 
+/** "  Trần   Minh  Anh " → "Trần Minh Anh", giống AuthValidator.CollapseSpaces của backend */
+export function collapseSpaces(value: string): string {
+  return value.trim().replace(/\s+/g, ' ')
+}
+
 /** Ô "Tài khoản": có @ thì là email, còn lại phải là số điện thoại */
 export function isAccount(value: string): boolean {
   return value.includes('@') ? isEmail(value) : normalizePhone(value) !== null

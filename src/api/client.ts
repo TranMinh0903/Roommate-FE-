@@ -25,16 +25,28 @@ export class ApiError extends Error {
   readonly fieldErrors: Record<string, string[]>
   /** Số giây phải chờ khi bị giới hạn (429) */
   readonly retryAfterSeconds: number | null
+  /**
+   * Câu tiếng Anh của backend (`message` trong envelope). FE không hiện thẳng câu này, chỉ lấy phần dữ liệu cần thiết,
+   * ví dụ lý do khóa tài khoản trong "Your account has been locked. Reason: ..." (BR-07)
+   */
+  readonly serverMessage: string | null
 
-  constructor(status: number, code: string, fieldErrors: Record<string, string[]> = {}, retryAfterSeconds: number | null = null) {
+  constructor(
+    status: number,
+    code: string,
+    fieldErrors: Record<string, string[]> = {},
+    retryAfterSeconds: number | null = null,
+    serverMessage: string | null = null,
+  ) {
     super()
     this.name = 'ApiError'
     this.status = status
     this.code = code
     this.fieldErrors = fieldErrors
     this.retryAfterSeconds = retryAfterSeconds
+    this.serverMessage = serverMessage
     // Tính câu báo lỗi lúc đọc (không phải lúc tạo) để đổi ngôn ngữ thì câu đang hiện cũng đổi theo
-    Object.defineProperty(this, 'message', { get: () => errorText(code, status, retryAfterSeconds), configurable: true })
+    Object.defineProperty(this, 'message', { get: () => errorText(code, status, retryAfterSeconds, serverMessage), configurable: true })
   }
 }
 
@@ -62,7 +74,7 @@ export function getDeviceId(): string {
 type AuthHooks = {
   /** Access token còn hạn (tự làm mới nếu sắp hết), null khi chưa đăng nhập */
   getAccessToken: () => Promise<string | null>
-  /** Làm mới vì `failedToken` bị backend từ chối; trả token mới hoặc null nếu phiên đã hết */
+  /** Làm mới vì `failedToken` bị backend từ chối; trả token mới, null nếu phiên đã hết, ném lỗi nếu mất mạng */
   refresh: (failedToken: string) => Promise<string | null>
 }
 
@@ -128,7 +140,7 @@ async function send<T>(path: string, options: RequestOptions, token: string | nu
     // Vite báo lỗi 5xx không có body JSON khi không tới được backend (backend chưa chạy, sai cổng)
     const code = err?.code ?? (response.status === 401 ? 'UNAUTHORIZED' : response.status >= 500 ? 'NETWORK' : `HTTP_${response.status}`)
     const retryHeader = Number(response.headers.get('Retry-After'))
-    throw new ApiError(response.status, code, err?.errors ?? {}, err?.retryAfterSeconds ?? (retryHeader || null))
+    throw new ApiError(response.status, code, err?.errors ?? {}, err?.retryAfterSeconds ?? (retryHeader || null), envelope?.message ?? null)
   }
   if (!envelope) throw new ApiError(response.status, 'BAD_RESPONSE')
   return envelope.content as T

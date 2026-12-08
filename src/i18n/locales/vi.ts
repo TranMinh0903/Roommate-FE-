@@ -684,6 +684,7 @@ export const vi = {
       register: 'Đăng ký',
       welcome: 'Chào {{name}}!',
       expired: 'Phiên đăng nhập đã hết. Bạn đăng nhập lại để tiếp tục nhé.',
+      revoked: 'Phiên đăng nhập đã bị thu hồi, có thể do mật khẩu vừa được đổi trên thiết bị khác. Bạn đăng nhập lại nhé.',
       needLogin: 'Bạn đăng nhập để tiếp tục, xong sẽ quay lại đúng trang đang xem.',
       loggedOutAll: 'Đã đăng xuất trên mọi thiết bị.',
       resetDone: 'Đã đặt lại mật khẩu. Các thiết bị khác đã được đăng xuất, bạn đăng nhập bằng mật khẩu mới nhé.',
@@ -714,8 +715,8 @@ export const vi = {
     otp: {
       title: 'Nhập mã xác minh',
       sentTo: 'Mình đã gửi mã 6 số tới',
-      validFor_one: 'Mã có hiệu lực trong {{count}} phút.',
-      validFor_other: 'Mã có hiệu lực trong {{count}} phút.',
+      validIn: 'Mã còn hiệu lực {{time}}.',
+      expired: 'Mã đã hết hạn, bạn bấm Gửi lại mã để nhận mã mới.',
       label: 'Mã xác minh 6 số',
       verify: 'Xác minh và kích hoạt',
       verifying: 'Đang xác minh…',
@@ -1114,6 +1115,7 @@ export const vi = {
 
   errors: {
     unknown: 'Có lỗi xảy ra ({{code}}).',
+    accountLockedReason: 'Tài khoản đang bị khóa. Lý do: {{reason}}',
     status: {
       badRequest: 'Yêu cầu chưa hợp lệ.',
       unauthorized: 'Bạn cần đăng nhập để làm việc này.',

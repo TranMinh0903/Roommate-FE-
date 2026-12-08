@@ -20,10 +20,17 @@ export const MOCK_OTP = '123456'
 
 const ACCESS_MINUTES = 15
 const REFRESH_DAYS = 30
-export const OTP_MINUTES = 5
+/** Otp.ValiditySeconds của backend: mã sống 60 giây */
+export const OTP_VALID_SECONDS = 60
 export const OTP_RESEND_SECONDS = 60
 
-export type MockUser = User & { password: string; createdAt: string }
+export type MockUser = User & {
+  password: string
+  createdAt: string
+  /** Số lần sai mật khẩu liên tiếp và lúc hết khóa đăng nhập (BR: 5 lần sai khóa 15 phút, LoginSettings của backend) */
+  failedLogins?: number
+  loginLockedUntil?: string
+}
 
 type OtpTicket = { email: string; expiresAt: string; resendAt: string; sends: number; attempts: number }
 
@@ -172,7 +179,7 @@ export function issueTokens(data: Db, user: MockUser) {
   for (const [t, v] of Object.entries(data.refreshTokens)) if (Date.parse(v.expiresAt) < now) delete data.refreshTokens[t]
   data.accessTokens[accessToken] = { userId: user.id, expiresAt: accessTokenExpiresAt }
   data.refreshTokens[refreshToken] = { userId: user.id, expiresAt: refreshTokenExpiresAt }
-  const { password: _p, createdAt: _c, ...publicUser } = user
+  const { password: _p, createdAt: _c, failedLogins: _f, loginLockedUntil: _l, ...publicUser } = user
   return { accessToken, accessTokenExpiresAt, refreshToken, refreshTokenExpiresAt, user: publicUser }
 }
 

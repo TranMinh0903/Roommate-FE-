@@ -679,6 +679,7 @@ export const en: Messages = {
       noAccount: "Don't have an account?",
       register: 'Sign up',
       welcome: 'Hi {{name}}!',
+      revoked: 'Your session was revoked, possibly because the password was changed on another device. Please sign in again.',
       expired: 'Your session has ended. Please log in again to continue.',
       needLogin: "Log in to continue; we'll bring you back to the page you were on.",
       loggedOutAll: 'You are logged out on all devices.',
@@ -710,8 +711,8 @@ export const en: Messages = {
     otp: {
       title: 'Enter verification code',
       sentTo: 'We sent a 6-digit code to',
-      validFor_one: 'It is valid for {{count}} minute.',
-      validFor_other: 'It is valid for {{count}} minutes.',
+      validIn: 'The code is valid for {{time}}.',
+      expired: 'The code has expired. Tap Resend code to get a new one.',
       label: '6-digit verification code',
       verify: 'Verify and activate',
       verifying: 'Verifying…',
@@ -1110,6 +1111,7 @@ export const en: Messages = {
 
   errors: {
     unknown: 'Something went wrong ({{code}}).',
+    accountLockedReason: 'This account is locked. Reason: {{reason}}',
     status: {
       badRequest: "The request isn't valid.",
       unauthorized: 'You need to log in to do this.',
