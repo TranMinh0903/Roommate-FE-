@@ -23,7 +23,13 @@ export const paths = {
   roommates: '/o-ghep',
   host: {
     buildings: '/chu-tro/day-tro',
+    /** Dãy trọ của tôi mở sẵn một dãy */
+    building: (propertyId: string) => `/chu-tro/day-tro?day=${propertyId}`,
     newListing: '/chu-tro/dang-phong',
+    /** Đăng phòng mới vào một dãy trọ đã chọn sẵn */
+    newListingIn: (propertyId: string) => `/chu-tro/dang-phong?day=${propertyId}`,
+    /** Sửa (hoặc sửa rồi gửi duyệt lại) một phòng đã gửi */
+    editListing: (roomId: string) => `/chu-tro/dang-phong?phong=${roomId}`,
     viewings: '/chu-tro/lich-xem',
   },
 } as const

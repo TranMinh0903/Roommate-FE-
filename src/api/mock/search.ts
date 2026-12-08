@@ -2,10 +2,14 @@ import type { PagedResult } from '@/types/api'
 import type { CampusTravel, MapPin, RoomSummary } from '@/types/room'
 import type { RoomSearchQuery } from '@/types/search'
 import { MAP_PIN_LIMIT, PAGE_SIZE } from '@/lib/rules'
-import { campuses, mockRooms, type MockRoom } from './data'
+import { campuses, type MockRoom } from './data'
+import { read } from './db'
+import { allMockRooms } from './landlord'
 
 // Bản giả của GET /api/rooms và GET /api/rooms/map, lọc và sắp xếp giống backend
 // (RoomSearchService.cs, SearchRepositories.cs) để giao diện chạy được khi chưa có backend.
+// Phòng lấy từ allMockRooms (src/api/mock/landlord.ts): phòng sinh sẵn cộng phòng chủ trọ đăng; chỉ phòng Đã duyệt, Còn trống
+// hoặc Sắp trống mới hiện (BR-20).
 
 const TRAVEL_LIMIT_M = 10_000 // BR-22: chỉ tính thời gian đi cho trường trong 10 km
 
@@ -42,6 +46,7 @@ function plain(text: string) {
 }
 
 function matches(room: MockRoom, q: RoomSearchQuery): CampusTravel | null | false {
+  if ((room.approvalStatus ?? 'Approved') !== 'Approved') return false
   if (room.status !== 'Available' && room.status !== 'AvailableSoon') return false
   if (q.q) {
     const haystack = plain(`${room.title} ${room.propertyName} ${room.addressLine} ${room.wardName} ${room.provinceName}`)
@@ -78,14 +83,17 @@ function matches(room: MockRoom, q: RoomSearchQuery): CampusTravel | null | fals
 
 function filtered(q: RoomSearchQuery) {
   const result: { room: MockRoom; travel: CampusTravel | null }[] = []
-  for (const room of mockRooms) {
+  for (const room of read(allMockRooms)) {
     const travel = matches(room, q)
     if (travel !== false) result.push({ room, travel })
   }
   return result
 }
 
-export function toCard({ propertyName: _n, amenityIds: _a, hasCurfew: _c, sharedWithLandlord: _s, allowPets: _p, ...card }: MockRoom, travel: CampusTravel | null): RoomSummary {
+export function toCard(
+  { propertyName: _n, amenityIds: _a, hasCurfew: _c, sharedWithLandlord: _s, allowPets: _p, approvalStatus: _ap, ...card }: MockRoom,
+  travel: CampusTravel | null,
+): RoomSummary {
   return { ...card, campus: travel }
 }
 
