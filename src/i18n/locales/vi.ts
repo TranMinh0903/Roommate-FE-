@@ -1649,6 +1649,7 @@ export const vi = {
     heading: 'Đăng phòng {{code}}',
     headingEdit: 'Sửa phòng {{name}}',
     savedAt: 'Bản nháp tự lưu lúc {{time}}',
+    savedAtDay: 'Bản nháp tự lưu lúc {{time}} ngày {{date}}',
     savedLocal: 'Bản nháp tự lưu trên máy này',
     saveFailed: 'Chưa lưu được bản nháp trên trình duyệt này',
     thisRoom: 'phòng này',

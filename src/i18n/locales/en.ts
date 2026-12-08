@@ -1645,6 +1645,7 @@ export const en: Messages = {
     heading: 'Post room {{code}}',
     headingEdit: 'Edit room {{name}}',
     savedAt: 'Draft saved automatically at {{time}}',
+    savedAtDay: 'Draft saved automatically at {{time}} on {{date}}',
     savedLocal: 'Drafts are saved automatically on this device',
     saveFailed: 'Could not save the draft in this browser',
     thisRoom: 'this room',

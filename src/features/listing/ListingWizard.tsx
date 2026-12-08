@@ -13,6 +13,7 @@ import { Icon } from '@/components/ui/Icon'
 import { toast } from '@/components/ui/toast'
 import { useAppNavigate } from '@/components/nav/useAppNavigate'
 import { currentLocale } from '@/i18n'
+import { dayMonth } from '@/lib/format'
 import { approvalLabel } from '@/lib/labels'
 import { draftToInput, emptyPropertyDraft, serverPropertyErrors, validatePropertyDraft, type PropertyErrors } from '@/features/properties/propertyDraft'
 import { APPROVAL_TONE, fullAddress } from '@/features/properties/roomInfo'
@@ -49,6 +50,8 @@ type ListingWizardProps = {
 }
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString(currentLocale(), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+/** Lưu trong hôm nay (theo giờ máy): chỉ ghi giờ; ngày khác thì ghi cả ngày */
+const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toDateString()
 
 // Bốn bước Đăng phòng (thiết kế DangTin): Dãy trọ, Thông tin phòng, Ảnh và mô tả, Xem lại gửi duyệt; cột phải xem trước và
 // danh sách điều kiện. Đăng mới thì tự lưu bản nháp vào trình duyệt (drafts.ts); sửa tin đã gửi thì không lưu nháp, Lưu là gửi PUT.
@@ -284,7 +287,13 @@ export function ListingWizard({ draftId, initial, createdAt, savedAt: initialSav
               <Badge tone={APPROVAL_TONE[original.approvalStatus]}>{approvalLabel(original.approvalStatus)}</Badge>
             ) : (
               <span className={saveFailed ? styles.savedFail : styles.saved} role="status">
-                {saveFailed ? t('listing.saveFailed') : savedAt ? t('listing.savedAt', { time: time(savedAt) }) : t('listing.savedLocal')}
+                {saveFailed
+                  ? t('listing.saveFailed')
+                  : savedAt
+                    ? isToday(savedAt)
+                      ? t('listing.savedAt', { time: time(savedAt) })
+                      : t('listing.savedAtDay', { time: time(savedAt), date: dayMonth(new Date(savedAt)) })
+                    : t('listing.savedLocal')}
               </span>
             )}
           </div>
