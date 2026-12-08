@@ -47,14 +47,16 @@ src/
     realtime.ts     Kết nối SignalR /hubs/realtime: tin mới, "đã xem", tự nối lại
     reports.ts      Báo cáo tin phòng, cuộc trò chuyện, hồ sơ ở ghép
     roommates.ts    Tìm bạn ở ghép: hồ sơ, bật/tắt, gợi ý, chi tiết kèm điểm, lời mời, ẩn hồ sơ
+    listings.ts     Dãy trọ và phòng của chủ trọ: thêm, sửa, xóa dãy; phòng của tôi, đổi trạng thái, xác nhận còn trống, xóa, thống kê 7/30 ngày
+    tenancies.ts    Lượt thuê đang hoạt động của chủ trọ (phòng nào đang có người thuê)
     users.ts        Hồ sơ (GET/PUT /api/users/me), đổi email bằng mã xác nhận, tài khoản nhận tiền, xóa tài khoản
     uploads.ts      Tải ảnh: xin chữ ký, nén ảnh, gửi thẳng lên Cloudinary (ảnh đại diện, ảnh chat, ảnh phòng)
-    mock/           Dữ liệu giả (tài khoản, phòng, tin đã lưu...), dùng khi chưa nối backend; landlord.ts: phòng nào của chủ trọ mẫu
+    mock/           Dữ liệu giả (tài khoản, phòng, tin đã lưu...), dùng khi chưa nối backend; landlord.ts: dãy trọ, phòng của chủ trọ (listingSeed.ts: dữ liệu ban đầu)
   auth/             Phiên đăng nhập (session.ts), chặn trang theo vai trò (RequireAuth.tsx), tải thư viện Google, Facebook (socialProviders.ts)
   i18n/             Song ngữ: index.ts khởi tạo, locales/vi.ts (bản gốc) và locales/en.ts
   components/
     ui/             Button, Badge, Icon, Photo, Accordion, Pill, Segmented, FieldSelect, Dialog, Toaster (thông báo nhỏ)
-    form/           Ô nhập có nhãn và báo lỗi, ô mật khẩu (kèm quy tắc), ô mã OTP
+    form/           Ô nhập có nhãn và báo lỗi, ô mật khẩu (kèm quy tắc), ô mã OTP, ô số tiền (AmountField)
     layout/         Thanh menu, chân trang, khung trang, nền màu
     room/           Thẻ phòng: RoomCard (trang chủ), RoomResultCard (trang tìm kiếm)
     nav/            Link, NavLink, useAppNavigate: bản có hiệu ứng chuyển trang của react-router
@@ -66,6 +68,7 @@ src/
     room/           Chi tiết phòng: ảnh, liên hệ, các khối thông tin, ước tính chi phí, đánh giá, đặt lịch, báo cáo
     saved/          Phòng đã lưu và đã xem; useSavedRooms.ts dùng chung cho mọi nút tim
     appointments/   Lịch hẹn xem phòng của người thuê: thẻ lịch, hộp hủy lịch
+    properties/     Dãy trọ của tôi: danh sách dãy, hàng phòng (RoomRow), form dãy trọ kèm ghim bản đồ (PropertyForm, LocationPicker), hộp thêm/sửa/xóa dãy
     viewings/       Lịch xem phòng của chủ trọ: thẻ yêu cầu, lịch tuần, thanh chi tiết, hộp từ chối / hủy kèm lý do
     messages/       Tin nhắn: danh sách hội thoại, khung chat, ô soạn tin; useChat.ts giữ trạng thái và nghe realtime
     roommates/      Tìm bạn ở ghép: 4 mục (gợi ý, lời mời, hồ sơ của tôi, đã ẩn), thẻ gợi ý, chi tiết hồ sơ, hộp mời
@@ -131,9 +134,9 @@ Chế độ dữ liệu giả có sẵn tài khoản (mật khẩu đều là `M
 | Tài khoản | Vai trò |
 | --- | --- |
 | `sinhvien@roommate.vn` hoặc `0901 234 567` | Người thuê (đã lưu sẵn 6 tin; lần đầu mở Lịch hẹn có sẵn 7 lịch đủ các trạng thái, một lịch đang chờ ở phòng của chủ trọ mẫu; Tin nhắn có sẵn 2 cuộc trò chuyện) |
-| `chutro@roommate.vn` hoặc `0912 345 678` | Chủ trọ (chủ hai dãy "Cô Lan" gần ĐH KHTN, 5 phòng; Lịch xem phòng có sẵn lịch đủ các trạng thái, Tin nhắn có sẵn 2 cuộc trò chuyện) |
+| `chutro@roommate.vn` hoặc `0912 345 678` | Chủ trọ (chủ hai dãy "Cô Lan" gần ĐH KHTN, 9 phòng đủ các trạng thái: đã duyệt, chờ duyệt, bị từ chối, tự ẩn, quá 30 ngày chưa xác nhận, đang có lượt thuê, sắp trống; Lịch xem phòng có sẵn lịch đủ các trạng thái, Tin nhắn có sẵn 2 cuộc trò chuyện) |
 
-Hai tài khoản dùng chung dữ liệu giả: người thuê mẫu đặt lịch hay nhắn tin ở phòng của chủ trọ mẫu thì đăng nhập chủ trọ mẫu sẽ thấy; chủ trọ xác nhận, từ chối thì Lịch hẹn của người thuê đổi theo. Phòng nào của chủ trọ mẫu ghi ở `src/api/mock/landlord.ts` (lấy từ các phòng giả có sẵn, nên tìm kiếm, chi tiết phòng, đặt lịch vẫn khớp).
+Hai tài khoản dùng chung dữ liệu giả: người thuê mẫu đặt lịch hay nhắn tin ở phòng của chủ trọ mẫu thì đăng nhập chủ trọ mẫu sẽ thấy; chủ trọ xác nhận, từ chối thì Lịch hẹn của người thuê đổi theo. Dãy trọ và phòng của chủ trọ nằm trong dữ liệu giả (`src/api/mock/landlord.ts`, dữ liệu ban đầu ở `listingSeed.ts`): chủ trọ sửa, đổi trạng thái, xóa hay thêm phòng thì tìm kiếm, chi tiết phòng, đặt lịch, tin nhắn đổi theo (phòng Đã duyệt còn trống mới tìm thấy, phòng Chờ duyệt hay Ẩn thì không).
 
 Dữ liệu giả lưu ở trình duyệt (key `roommate.mock.db`). Muốn làm lại từ đầu: mở Console của trình duyệt (F12) gõ `resetMockDb()` rồi tải lại trang. Xóa thử một tài khoản mẫu thì tài khoản đó không đăng nhập được, email và số điện thoại của nó không đăng ký lại được trong 24 giờ giống backend; `resetMockDb()` trả lại tài khoản mẫu.
 
@@ -185,7 +188,7 @@ Máy chủ ô bản đồ của OpenStreetMap chỉ cho dùng ít (đồ án, ch
 | `/lich-hen` | Lịch hẹn xem phòng | Đã code, chỉ Người thuê (lọc theo trạng thái, hủy lịch kèm lý do, nhắn chủ trọ, đặt lịch khác). `?loc=sap-toi`, `da-ket-thuc`, `cho-xac-nhan`, `da-xac-nhan`, `da-dien-ra`, `bi-tu-choi`, `da-huy`, `het-han` |
 | `/o-ghep` | Tìm bạn ở ghép | Đã code, chỉ Người thuê (gợi ý kèm % hợp nhau, chi tiết 8 tiêu chí, mời, chấp nhận/từ chối/hủy lời mời, hồ sơ của tôi, bật/tắt, ẩn, chặn, báo cáo). `?muc=loi-moi` (`&hop=da-gui`), `ho-so`, `da-an`; `?nguoi=<userId>` mở sẵn hồ sơ một người |
 | `/tin-nhan` | Tin nhắn | Đã code, cần đăng nhập (realtime, đã xem, số chưa đọc, chặn, báo cáo). `?hoi-thoai=<id>` mở thẳng một cuộc trò chuyện |
-| `/chu-tro/day-tro` | Dãy trọ của tôi | Có thiết kế, chưa code (chỉ Chủ trọ) |
+| `/chu-tro/day-tro` | Dãy trọ của tôi | Đã code, chỉ Chủ trọ (thêm, sửa, xóa dãy; đổi nhanh trạng thái phòng, xác nhận còn trống, xóa phòng, thống kê 7/30 ngày, lịch xem sắp tới). `?day=<mã dãy>`, `loc=dang-hien-thi`, `cho-duyet`, `can-sua`, `khong-hien-thi`, `ky=30` |
 | `/chu-tro/dang-phong` | Đăng phòng | Có thiết kế, chưa code (chỉ Chủ trọ) |
 | `/chu-tro/lich-xem` | Lịch xem phòng | Đã code, chỉ Chủ trọ (Cần xác nhận / Sắp tới / Đã qua, lịch tuần, xác nhận, từ chối, hủy kèm lý do, nhắn người thuê). `?loc=sap-toi`, `da-qua` |
 
@@ -232,6 +235,15 @@ Máy chủ ô bản đồ của OpenStreetMap chỉ cho dùng ít (đồ án, ch
 - Giờ hẹn luôn hiện theo giờ Việt Nam (`Asia/Ho_Chi_Minh`), giống lúc đặt lịch. Logic ở `src/lib/appointments.ts`.
 - Backend đổi trạng thái theo giờ bằng job chạy 5 phút một lần (Chờ xác nhận quá giờ → Hết hạn, Đã xác nhận quá giờ 2 giờ → Đã diễn ra, BR-33). Trong lúc chờ job, FE tự hiện đúng trạng thái theo giờ (`displayStatus`).
 - Link `paths.roomBooking(id)` (`/phong/:id?dat-lich=1`) mở trang phòng với hộp đặt lịch mở sẵn; nút "Đặt lịch khác" ở Lịch hẹn dùng link này.
+
+### Dãy trọ của tôi (chủ trọ)
+
+- Cột trái: các dãy trọ (thanh tỉ lệ phòng đã cho thuê), Thêm dãy trọ, Lịch xem sắp tới (cùng API với Lịch xem phòng, lịch cùng giờ cùng phòng gộp một dòng). Bên phải: dãy đang chọn với bảng giá chung, bốn ô số liệu, chip lọc, chọn 7/30 ngày, danh sách phòng.
+- Thêm/Sửa dãy trọ mở hộp thoại: tên, tỉnh, xã/phường (danh mục của backend), số nhà và đường, ghim vị trí trên bản đồ Leaflet (bấm để ghim, kéo để chỉnh, hoặc lấy vị trí của máy; backend không có dịch vụ tìm tọa độ theo địa chỉ), giá điện, cách tính và giá nước, internet, rác, gửi xe theo phòng hoặc theo người, giờ đóng cửa, chung chủ, thú cưng. Đổi địa chỉ hoặc ghim thì hộp thoại báo trước số phòng đã duyệt sẽ về Chờ duyệt (BR-11). Xóa dãy bị chặn khi còn lượt thuê (`ACTIVE_TENANCY`).
+- Đổi trạng thái phòng ngay ở danh sách (`PATCH /status`, không cần duyệt lại). Chọn Sắp trống thì điền sẵn ngày sau 7 ngày, sửa được trong 60 ngày tới. Phòng đang có lượt thuê (lấy từ `GET /api/landlord/tenancies`) bị khóa chọn và không xóa được.
+- Dòng nhắc dưới phòng: bị từ chối (lý do, ghi chú của Admin, nút Sửa và gửi lại), chờ duyệt, bị tạm ẩn, quá 30 ngày chưa xác nhận còn trống, tự ẩn sau 45 ngày (nút Vẫn còn trống: `POST /confirm-available`). Backend không ghi lý do ẩn; tin Đã duyệt, Ẩn mà quá 45 ngày chưa xác nhận được coi là tự ẩn (chủ trọ tự ẩn thì mốc xác nhận là lúc đổi trạng thái).
+- Thống kê từng phòng gọi `GET /rooms/{id}/stats` song song cho các phòng của dãy đang xem; ô Lượt xem cộng của cả dãy.
+- Nút "Đẩy tin", nhãn gói đẩy tin ở cột trái, "Lịch sử giao dịch đẩy tin" của thiết kế chưa làm vì backend chưa có API đẩy tin. Tin đang được đẩy (`boostEndsAt`) vẫn hiện nhãn "Nổi bật · còn N ngày".
 
 ### Lịch xem phòng (chủ trọ)
 
