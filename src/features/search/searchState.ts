@@ -18,18 +18,21 @@ export type Bounds = { north: number; south: number; east: number; west: number 
 
 // Chữ hiển thị của các lựa chọn nằm ở src/i18n/locales, mục search.options (theo `value` hoặc `key`)
 
+// Backend lọc giá và diện tích gồm cả hai đầu (MonthlyRent >= minRent, <= maxRent: SearchRepositories.cs), nên các mức phải
+// không chồng lên nhau: phòng đúng 3 triệu chỉ thuộc "3 – 5 triệu", không lọt vào "Dưới 3 triệu".
+// Giá là số nguyên đồng; diện tích lưu 1 chữ số thập phân (numeric(5,1)), nên "dưới 15 m²" là tối đa 14,9 m².
 export const PRICE_PRESETS = [
-  { value: 'duoi-2', max: 2_000_000 },
-  { value: 'duoi-3', max: 3_000_000 },
+  { value: 'duoi-2', max: 1_999_999 },
+  { value: 'duoi-3', max: 2_999_999 },
   { value: '3-5', min: 3_000_000, max: 5_000_000 },
-  { value: 'tren-5', min: 5_000_000 },
+  { value: 'tren-5', min: 5_000_001 },
 ] as const
 export type PriceValue = (typeof PRICE_PRESETS)[number]['value']
 
 export const AREA_PRESETS = [
-  { value: 'duoi-15', max: 15 },
-  { value: '15-25', min: 15, max: 25 },
-  { value: '25-35', min: 25, max: 35 },
+  { value: 'duoi-15', max: 14.9 },
+  { value: '15-25', min: 15, max: 24.9 },
+  { value: '25-35', min: 25, max: 34.9 },
   { value: 'tren-35', min: 35 },
 ] as const
 export type AreaValue = (typeof AREA_PRESETS)[number]['value']
@@ -70,7 +73,10 @@ export interface SearchState {
   /** Từ khóa: tên đường, phường, tên dãy trọ... */
   q: string
   campusId: string | null
-  /** null: không giới hạn khoảng cách */
+  /**
+   * null: không chọn bán kính hay thời gian đi. Nếu đã chọn trường thì backend vẫn chỉ trả phòng có dữ liệu đường đi tới
+   * trường đó, tức trong 10 km (BR-22, SearchRepositories.cs)
+   */
   distance: Distance | null
   price: PriceValue | null
   area: AreaValue | null
@@ -141,12 +147,17 @@ function parseList(raw: string | null): string[] {
   return raw ? raw.split(',').map((s) => s.trim()).filter(Boolean) : []
 }
 
+/** Cùng điều kiện với SearchValidator: đủ bốn cạnh, nam < bắc, tây < đông, vĩ độ trong ±90, kinh độ trong ±180 */
 function parseBounds(raw: string | null): Bounds | null {
   const parts = parseList(raw).map(Number)
   if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n))) return null
   const [north, south, east, west] = parts
-  return south < north && west < east ? { north, south, east, west } : null
+  const valid = south < north && west < east && south >= -90 && north <= 90 && west >= -180 && east <= 180
+  return valid ? { north, south, east, west } : null
 }
+
+/** Mã cơ sở trường là Guid (route và tham số của backend đều kiểm tra); link sửa tay sai dạng thì bỏ qua */
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export function parseSearch(params: URLSearchParams): SearchState {
   const price = params.get('gia')
@@ -160,7 +171,7 @@ export function parseSearch(params: URLSearchParams): SearchState {
 
   return {
     q: params.get('q')?.trim().slice(0, 200) ?? '',
-    campusId: params.get('truong') || null,
+    campusId: GUID.test(params.get('truong') ?? '') ? params.get('truong') : null,
     distance: parseDistance(params.get('pham-vi')),
     price: PRICE_PRESETS.find((p) => p.value === price)?.value ?? null,
     area: AREA_PRESETS.find((a) => a.value === area)?.value ?? null,
