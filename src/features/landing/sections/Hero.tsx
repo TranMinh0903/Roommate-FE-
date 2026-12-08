@@ -26,7 +26,14 @@ function plain(text: string) {
 
 function findCampus(list: Campus[], text: string): Campus | undefined {
   const needle = plain(text)
-  return list.find((c) => plain(campusLabel(c)) === needle) ?? list.find((c) => plain(schoolShort(c)) === needle || plain(c.schoolName) === needle)
+  if (!needle) return undefined
+  const exact = list.find((c) => plain(campusLabel(c)) === needle) ?? list.find((c) => plain(schoolShort(c)) === needle || plain(c.schoolName) === needle)
+  if (exact) return exact
+  // Gõ một phần tên ("FPT", "bach khoa"): chỉ khớp các cơ sở của đúng một trường thì lấy cơ sở đầu tiên của trường đó.
+  // Khớp nhiều trường (ví dụ "đại học") hoặc không khớp trường nào thì để tìm theo từ khóa như cũ.
+  if (needle.length < 2) return undefined
+  const hits = list.filter((c) => plain(`${campusLabel(c)} ${c.schoolName}`).includes(needle))
+  return new Set(hits.map((c) => c.schoolName)).size === 1 ? hits[0] : undefined
 }
 
 export function Hero() {
@@ -63,7 +70,7 @@ export function Hero() {
   const schools = campuses.data ? new Set(campuses.data.map((c) => c.schoolName)).size : 0
   const n = (value: number) => value.toLocaleString(currentLocale())
 
-  // Gõ đúng tên một trường trong danh sách gợi ý thì lọc theo trường đó; gõ chữ khác thì tìm theo từ khóa
+  // Gõ tên (hoặc một phần tên) của đúng một trường thì lọc theo trường đó; gõ chữ khác thì tìm theo từ khóa
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const params = new URLSearchParams({ loai: type, gia: price })
