@@ -46,7 +46,7 @@ src/
     chat.ts         Hội thoại, tin nhắn, đã xem, chặn
     realtime.ts     Kết nối SignalR /hubs/realtime: tin mới, "đã xem", tự nối lại
     reports.ts      Báo cáo tin phòng, báo cáo cuộc trò chuyện
-    users.ts        Hồ sơ (GET/PUT /api/users/me), đổi email bằng mã xác nhận, tài khoản nhận tiền
+    users.ts        Hồ sơ (GET/PUT /api/users/me), đổi email bằng mã xác nhận, tài khoản nhận tiền, xóa tài khoản
     uploads.ts      Tải ảnh: xin chữ ký, nén ảnh, gửi thẳng lên Cloudinary (ảnh đại diện, ảnh chat, ảnh phòng)
     mock/           Dữ liệu giả (tài khoản, phòng, tin đã lưu...), dùng khi chưa nối backend
   auth/             Phiên đăng nhập (session.ts), chặn trang theo vai trò (RequireAuth.tsx)
@@ -61,7 +61,7 @@ src/
     landing/        Trang chủ: sections/ là từng khối, content.ts là phần chữ
     search/         Trang tìm kiếm: searchState.ts (bộ lọc ↔ URL ↔ tham số API), bản đồ, bộ lọc, phân trang
     auth/           Đăng nhập, đăng ký (chọn vai trò → thông tin → OTP), quên mật khẩu
-    account/        Tài khoản: sửa hồ sơ (ProfileForm), đổi email (EmailChangeDialog), đổi mật khẩu, tài khoản nhận tiền (PayoutAccountCard), thanh tab của khu tài khoản
+    account/        Tài khoản: sửa hồ sơ (ProfileForm), đổi email (EmailChangeDialog), đổi mật khẩu, tài khoản nhận tiền (PayoutAccountCard), xóa tài khoản (DeleteAccountSection), thanh tab của khu tài khoản
     room/           Chi tiết phòng: ảnh, liên hệ, các khối thông tin, ước tính chi phí, đánh giá, đặt lịch, báo cáo
     saved/          Phòng đã lưu và đã xem; useSavedRooms.ts dùng chung cho mọi nút tim
     appointments/   Lịch hẹn xem phòng của người thuê: thẻ lịch, hộp hủy lịch
@@ -102,7 +102,7 @@ public/images/      Ảnh minh họa
 - Backend đổi refresh token mỗi lần làm mới, và coi việc dùng lại token cũ là bị lộ (đăng xuất mọi thiết bị). Vì vậy chỉ một nơi được làm mới tại một thời điểm: các request cùng lúc dùng chung một lần làm mới, các tab dùng khóa `navigator.locks`. Tab này đăng nhập, đăng xuất hay làm mới thì tab khác cập nhật theo.
 - Làm mới thất bại (hết hạn, bị thu hồi, tài khoản bị khóa): xóa phiên, trang đang cần đăng nhập tự chuyển về `/dang-nhap?tiep=<trang cũ>` kèm câu "Phiên đăng nhập đã hết".
 - Bọc route bằng `<RequireAuth roles={['Tenant']}>` để chặn khách và sai vai trò (xem `src/App.tsx`).
-- Trong component: `useUser()` lấy người đang đăng nhập (null nếu là khách); `logout()`, `logoutEverywhere()` trong `src/auth/session.ts`.
+- Trong component: `useUser()` lấy người đang đăng nhập (null nếu là khách); `logout()`, `logoutEverywhere()`, `endDeletedSession()` (sau khi xóa tài khoản) trong `src/auth/session.ts`.
 
 Chế độ dữ liệu giả có sẵn tài khoản (mật khẩu đều là `Matkhau@123`, mã OTP luôn là `123456`):
 
@@ -111,7 +111,7 @@ Chế độ dữ liệu giả có sẵn tài khoản (mật khẩu đều là `M
 | `sinhvien@roommate.vn` hoặc `0901 234 567` | Người thuê (đã lưu sẵn 6 tin; lần đầu mở Lịch hẹn có sẵn 6 lịch đủ các trạng thái, Tin nhắn có sẵn 2 cuộc trò chuyện) |
 | `chutro@roommate.vn` hoặc `0912 345 678` | Chủ trọ |
 
-Dữ liệu giả lưu ở trình duyệt (key `roommate.mock.db`). Muốn làm lại từ đầu: mở Console của trình duyệt (F12) gõ `resetMockDb()` rồi tải lại trang.
+Dữ liệu giả lưu ở trình duyệt (key `roommate.mock.db`). Muốn làm lại từ đầu: mở Console của trình duyệt (F12) gõ `resetMockDb()` rồi tải lại trang. Xóa thử một tài khoản mẫu thì tài khoản đó không đăng nhập được, email và số điện thoại của nó không đăng ký lại được trong 24 giờ giống backend; `resetMockDb()` trả lại tài khoản mẫu.
 
 ## Nối backend thật
 
@@ -155,7 +155,7 @@ Máy chủ ô bản đồ của OpenStreetMap chỉ cho dùng ít (đồ án, ch
 | `/dang-nhap` | Đăng nhập | Đã code. `?tiep=/da-luu`: đăng nhập xong quay lại trang đó |
 | `/dang-ky` | Đăng ký (vai trò → thông tin → OTP) | Đã code. `?vai-tro=chu-tro` chọn sẵn Chủ trọ |
 | `/quen-mat-khau` | Quên mật khẩu (OTP + mật khẩu mới) | Đã code |
-| `/tai-khoan/doi-mat-khau` | Tài khoản: sửa hồ sơ, đổi email (mã xác nhận), đổi mật khẩu, tài khoản nhận tiền | Đã code, cần đăng nhập |
+| `/tai-khoan/doi-mat-khau` | Tài khoản: sửa hồ sơ, đổi email (mã xác nhận), đổi mật khẩu, tài khoản nhận tiền, xóa tài khoản | Đã code, cần đăng nhập |
 | `/da-luu` | Phòng đã lưu | Đã code, chỉ Người thuê |
 | `/da-xem` | Phòng đã xem | Đã code, chỉ Người thuê |
 | `/lich-hen` | Lịch hẹn xem phòng | Đã code, chỉ Người thuê (lọc theo trạng thái, hủy lịch kèm lý do, nhắn chủ trọ, đặt lịch khác). `?loc=sap-toi`, `da-ket-thuc`, `cho-xac-nhan`, `da-xac-nhan`, `da-dien-ra`, `bi-tu-choi`, `da-huy`, `het-han` |
@@ -178,6 +178,13 @@ Máy chủ ô bản đồ của OpenStreetMap chỉ cho dùng ít (đồ án, ch
 - Ngân hàng, số tài khoản, tên chủ tài khoản để sinh mã VietQR (FR-AUTH-07). Chủ trọ cần có trước khi gửi hóa đơn (backend báo `PAYOUT_ACCOUNT_REQUIRED`); Người thuê khai báo nếu muốn bạn cùng phòng chuyển tiền chia chung qua mã QR. Cả hai vai trò đều thấy thẻ này.
 - Backend không có danh sách ngân hàng, chỉ nhận mã BIN 6 số và tên ngân hàng. FE giữ danh sách ở `src/lib/banks.ts` (mã BIN theo VietQR). Tài khoản đã lưu với ngân hàng ngoài danh sách (lưu từ app) vẫn hiện và sửa được.
 - Số tài khoản 6 đến 19 chữ số (khoảng trắng, dấu chấm, gạch được bỏ đi). Tên chủ tài khoản được đổi thành chữ in hoa không dấu như trên thẻ (`toBankName` trong `src/lib/validate.ts`, giống `UserValidator.ToBankName`); ô nhập hiện trước tên sẽ được lưu.
+
+### Xóa tài khoản
+
+- Vùng "Xóa tài khoản" ở cuối trang Tài khoản mở hộp xác nhận: kể rõ hậu quả (BR-08: hồ sơ ẩn, tên thành "Người dùng đã xóa", hóa đơn và chi tiêu vẫn giữ, đăng xuất mọi thiết bị, email và số điện thoại dùng lại được sau 24 giờ), nhập mật khẩu rồi xóa (`DELETE /api/users/me`).
+- Backend từ chối khi đang ở hoặc đang cho thuê trong lượt thuê còn hoạt động (`ACTIVE_TENANCY`) hoặc còn số dư chia tiền (`OUTSTANDING_BALANCE`); hộp thoại báo lý do và cách gỡ. Sai mật khẩu báo ngay dưới ô.
+- Tài khoản tạo bằng Google/Facebook chưa có mật khẩu: hộp thoại chỉ sang Quên mật khẩu để đặt trước.
+- Xóa xong: về trang chủ kèm thông báo, rồi mới xóa phiên trên trình duyệt (`endDeletedSession`, không gọi đăng xuất vì backend đã thu hồi mọi phiên). Vào lại trang đăng nhập thì thấy câu báo tài khoản đã xóa.
 
 ### Lịch hẹn xem phòng
 
