@@ -762,7 +762,6 @@ export const vi = {
     dateOfBirth: 'Ngày sinh',
     campus: 'Trường đang học',
     campusUnset: 'Chưa chọn',
-    campusHint: 'Trang chủ và trang tìm phòng sẽ dùng trường này để gợi ý phòng gần bạn.',
     saveProfile: 'Lưu hồ sơ',
     profileSaved: 'Đã lưu hồ sơ.',
     dobInvalid: 'Ngày sinh phải trước hôm nay và sau năm 1900.',

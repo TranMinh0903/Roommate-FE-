@@ -207,7 +207,6 @@ export function ProfileForm() {
             icon="home"
             value={value.campusId}
             error={errors.campusId}
-            hint={t('account.campusHint')}
             onChange={(e) => set('campusId', e.target.value)}
           >
             <option value="">{t('account.campusUnset')}</option>

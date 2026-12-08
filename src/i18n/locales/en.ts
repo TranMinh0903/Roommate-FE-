@@ -758,7 +758,6 @@ export const en: Messages = {
     dateOfBirth: 'Date of birth',
     campus: 'Your school',
     campusUnset: 'Not chosen',
-    campusHint: 'Used to suggest rooms near your school.',
     saveProfile: 'Save profile',
     profileSaved: 'Profile saved.',
     dobInvalid: 'Date of birth must be before today and after 1900.',
