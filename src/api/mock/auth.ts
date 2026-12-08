@@ -198,6 +198,8 @@ function createExternalUser(data: Db, identity: MockExternalIdentity, pending: M
   if (!input.acceptTerms) errors.acceptTerms = ['You must accept the Terms of Service and Privacy Policy.']
   if (Object.keys(errors).length) throw role ? invalid(errors) : new ApiError(400, 'REGISTRATION_REQUIRED', errors)
 
+  // BR-08: như AuthService.ExternalLoginAsync, kiểm tài khoản vừa xóa (email hoặc số điện thoại) trước số điện thoại trùng
+  if (isRecentlyDeleted(data, identity.email!, phone)) throw new ApiError(409, 'ACCOUNT_RECENTLY_DELETED')
   if (phone && data.users.some((u) => u.phone === phone && u.id !== pending?.id)) throw new ApiError(409, 'PHONE_ALREADY_REGISTERED')
 
   const email = identity.email!
