@@ -232,8 +232,8 @@ export function RoomRow({ room, period, stats, leased, now, busy, onStatus, onCo
   )
 }
 
-/** Nút "..." mở menu nhỏ; đóng khi bấm ra ngoài hoặc Esc */
-function RowMenu({ label, children }: { label: string; children: (close: () => void) => ReactNode }) {
+/** Nút "..." mở menu nhỏ; đóng khi bấm ra ngoài hoặc Esc (dùng lại cho hàng bản nháp) */
+export function RowMenu({ label, children }: { label: string; children: (close: () => void) => ReactNode }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLSpanElement>(null)
   useEffect(() => {
