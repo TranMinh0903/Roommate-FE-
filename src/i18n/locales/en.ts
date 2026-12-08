@@ -1021,6 +1021,10 @@ export const en: Messages = {
       deleted: 'This account was deleted, so you cannot reply.',
       roommate: 'You can chat once the roommate invitation is accepted.',
     },
+    roommate: {
+      profile: 'View roommate profile',
+      invitations: 'View roommate invitations',
+    },
     menu: {
       label: 'Conversation options',
       viewRoom: 'View listing',

@@ -1025,6 +1025,10 @@ export const vi = {
       deleted: 'Tài khoản này đã bị xóa nên không nhắn tiếp được.',
       roommate: 'Hai bạn nhắn được sau khi lời mời ở ghép được chấp nhận.',
     },
+    roommate: {
+      profile: 'Xem hồ sơ ở ghép',
+      invitations: 'Xem lời mời ở ghép',
+    },
     menu: {
       label: 'Tùy chọn cuộc trò chuyện',
       viewRoom: 'Xem tin phòng',
