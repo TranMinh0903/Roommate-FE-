@@ -28,8 +28,10 @@ export function StepProperty({ properties, propertyId, newProperty, errors, lock
 
   return (
     <>
-      <fieldset className={styles.block}>
-        <legend className={styles.blockTitle}>{t('listing.property.question')}</legend>
+      <div className={styles.block} role="radiogroup" aria-labelledby="property-question">
+        <h2 id="property-question" className={styles.blockTitle}>
+          {t('listing.property.question')}
+        </h2>
         {locked && <p className={styles.help}>{t('listing.property.locked')}</p>}
         <div className={styles.pick}>
           {properties.map((p) => {
@@ -58,7 +60,7 @@ export function StepProperty({ properties, propertyId, newProperty, errors, lock
             </label>
           )}
         </div>
-      </fieldset>
+      </div>
 
       {current && (
         <div className={styles.block}>

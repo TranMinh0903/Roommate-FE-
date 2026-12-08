@@ -73,7 +73,7 @@
   gap: 10px;
   width: 100%;
   min-height: 46px;
-  padding: 8px 12px;
+  padding: 8px 10px;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
@@ -81,6 +81,10 @@
   color: var(--muted-2);
   text-align: left;
   cursor: pointer;
+}
+
+.stepLabel {
+  min-width: 0;
 }
 
 .step:disabled {
@@ -670,6 +674,12 @@
 }
 
 /* ---- Xong ---- */
+.doneCard {
+  width: 100%;
+  max-width: 760px;
+  margin-inline: auto;
+}
+
 .done {
   display: flex;
   flex-direction: column;

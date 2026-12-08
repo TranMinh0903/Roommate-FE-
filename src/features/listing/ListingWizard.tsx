@@ -109,11 +109,13 @@ export function ListingWizard({ draftId, initial, createdAt, savedAt: initialSav
   function update(next: Partial<WizardState>) {
     setState((s) => ({ ...s, ...next }))
     setTouched(true)
+    setFormError(null)
   }
 
   const changeRoom = useCallback((change: (r: RoomDraft) => RoomDraft) => {
     setState((s) => ({ ...s, room: change(s.room) }))
     setTouched(true)
+    setFormError(null)
   }, [])
 
   function setRoom(next: RoomDraft) {
@@ -249,8 +251,7 @@ export function ListingWizard({ draftId, initial, createdAt, savedAt: initialSav
   if (done) {
     const doneCode = done.room.roomCode || done.room.title
     return (
-      <div className={styles.grid}>
-        <section ref={top} className={`glass ${styles.form}`} aria-labelledby="listing-done">
+      <section ref={top} className={`glass ${styles.form} ${styles.doneCard}`} aria-labelledby="listing-done">
           <div className={styles.done}>
             <span className={styles.doneIcon}>
               <Icon name="check" size={30} strokeWidth={2.6} />
@@ -267,8 +268,7 @@ export function ListingWizard({ draftId, initial, createdAt, savedAt: initialSav
             </div>
             {done.kind === 'created' && <p className={styles.help}>{t('listing.done.againHelp')}</p>}
           </div>
-        </section>
-      </div>
+      </section>
     )
   }
 

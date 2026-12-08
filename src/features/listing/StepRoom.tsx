@@ -180,8 +180,10 @@ export function StepRoom({ room, errors, amenities, editing, currentStatus, onCh
         )}
       </div>
 
-      <fieldset className={styles.block}>
-        <legend className={styles.blockTitle}>{t('listing.room.amenities')}</legend>
+      <div className={styles.block} role="group" aria-labelledby="amenities-title">
+        <h2 id="amenities-title" className={styles.blockTitle}>
+          {t('listing.room.amenities')}
+        </h2>
         {!amenities ? (
           <p className={styles.help}>{t('common.loading')}</p>
         ) : (
@@ -197,7 +199,7 @@ export function StepRoom({ room, errors, amenities, editing, currentStatus, onCh
           </div>
         )}
         {errors.amenityIds && <span className={styles.error}>{errors.amenityIds}</span>}
-      </fieldset>
+      </div>
     </>
   )
 }
