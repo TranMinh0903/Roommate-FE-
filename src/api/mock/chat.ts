@@ -7,6 +7,7 @@ import { mockRooms, type MockRoom } from './data'
 import { invalid, simulate } from './delay'
 import { mutate, read, requireRole, SAMPLE_TENANT_ID, userOf, type Db, type MockConversation } from './db'
 import { detailOf } from './rooms'
+import { isUploadedImageUrl } from './uploads'
 
 // Bản giả của ChatService (backend): hội thoại hỏi phòng, tin nhắn, đã xem, chặn. Có cùng kiểm tra và mã lỗi như backend.
 // Sự kiện realtime ("message", "read") phát qua emitRealtime (src/api/realtimeBus.ts) thay cho SignalR.
@@ -49,8 +50,10 @@ function newConversation(data: Db, room: MockRoom, tenantId: string, at: number)
   return conversation
 }
 
-function addText(data: Db, c: MockConversation, senderId: string, content: string, at: number): ChatMessage {
-  const message: ChatMessage = { id: nextMessageId(data), conversationId: c.id, senderId, type: 'Text', content, imageUrls: [], createdAt: new Date(at).toISOString() }
+function addText(data: Db, c: MockConversation, senderId: string, content: string | null, at: number, imageUrls: string[] = []): ChatMessage {
+  // ChatService: tin chỉ có ảnh là type Image, có chữ là Text
+  const type = content === null ? 'Image' : 'Text'
+  const message: ChatMessage = { id: nextMessageId(data), conversationId: c.id, senderId, type, content, imageUrls, createdAt: new Date(at).toISOString() }
   data.messages.push(message)
   c.lastMessageAt = message.createdAt
   // Người gửi đã xem tin của chính mình
@@ -201,19 +204,26 @@ export function mockMessages(id: string, token: string | null, before: number | 
   }, 250)
 }
 
-export function mockSendMessage(id: string, token: string | null, content: string): Promise<ChatMessage> {
+export function mockSendMessage(id: string, token: string | null, content: string, imageUrls: string[] = []): Promise<ChatMessage> {
   return simulate(() => {
     const user = userOf(token)
-    const text = content.trim()
-    if (!text) throw invalid({ content: ['Write a message or attach a photo.'] })
-    if (text.length > CHAT.contentMax) throw invalid({ content: [`A message can have at most ${CHAT.contentMax} characters.`] })
+    // Cùng quy tắc với ChatValidator.ValidateMessage
+    const text = content.trim() || null
+    const images = imageUrls.map((u) => u.trim())
+    const errors: Record<string, string[]> = {}
+    if (text && text.length > CHAT.contentMax) errors.content = [`A message can have at most ${CHAT.contentMax} characters.`]
+    if (images.length > CHAT.imagesMax) errors.imageUrls = [`A message can have at most ${CHAT.imagesMax} photos.`]
+    else if (images.some((u) => !isUploadedImageUrl(u) || (u.startsWith('https://') && (u.length > 500 || !/\.(jpe?g|png|webp)$/i.test(new URL(u).pathname)))))
+      errors.imageUrls = ['Each photo must be an https URL to a JPG, PNG or WEBP file.']
+    if (!text && images.length === 0) errors.content = ['Write a message or attach a photo.']
+    if (Object.keys(errors).length) throw invalid(errors)
     const { message, conversation, firstFromTenant } = mutate((data) => {
       const c = findConversation(data, id, user.id)
       const otherId = c.userAId === user.id ? c.userBId : c.userAId
       if (isBlocked(data, otherId, user.id)) throw new ApiError(403, 'BLOCKED_BY_USER')
       const firstFromTenant = user.id === c.userAId && !c.autoReplied && !isBlocked(data, user.id, otherId)
       if (firstFromTenant) c.autoReplied = true
-      return { message: addText(data, c, user.id, text, Date.now()), conversation: { ...c }, firstFromTenant }
+      return { message: addText(data, c, user.id, text, Date.now(), images), conversation: { ...c }, firstFromTenant }
     })
     emitRealtime('message', message)
     if (firstFromTenant) simulateLandlord(conversation, message)
