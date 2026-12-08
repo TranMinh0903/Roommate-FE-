@@ -133,21 +133,23 @@
 .photos {
   display: grid;
   gap: 4px;
-  width: min(280px, 100%);
+  /* Bề rộng cố định (không theo %) để bong bóng không nở theo cỡ gốc của ảnh */
+  width: 280px;
+  max-width: 100%;
 }
 
 .photoGrid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.photos a {
+.photos > * {
   display: block;
   aspect-ratio: 1;
   overflow: hidden;
   border-radius: 12px;
 }
 
-.photos:not(.photoGrid) a {
+.photos:not(.photoGrid) > * {
   aspect-ratio: 4 / 3;
 }
 
