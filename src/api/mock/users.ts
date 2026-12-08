@@ -157,7 +157,8 @@ export function mockDeletePayoutAccount(token: string | null): Promise<null> {
 
 /**
  * Xóa tài khoản như UserService.DeleteAccountAsync (FR-AUTH-09, BR-08), cùng thứ tự kiểm tra và mã lỗi.
- * Dữ liệu giả chưa có lượt thuê và chia tiền nên không bao giờ gặp ACTIVE_TENANCY, OUTSTANDING_BALANCE.
+ * Lượt thuê đang hoạt động trong dữ liệu giả chỉ có ở phòng của chủ trọ (listingRooms[].activeTenancy), nên chủ trọ mẫu đang cho
+ * thuê thì gặp ACTIVE_TENANCY; dữ liệu giả chưa có chia tiền nên không gặp OUTSTANDING_BALANCE.
  */
 export function mockDeleteAccount(token: string | null, password: string): Promise<null> {
   return simulate(() => {
@@ -165,6 +166,12 @@ export function mockDeleteAccount(token: string | null, password: string): Promi
     const user = userOf(token)
     if (user.role === 'Admin') throw new ApiError(403, 'ADMIN_CANNOT_BE_DELETED')
     if (user.password !== password) throw new ApiError(400, 'PASSWORD_INCORRECT')
+    // UserRepository.HasActiveTenancyAsync: là chủ trọ của một lượt thuê đang hoạt động (hoặc thành viên, dữ liệu giả chưa có)
+    const renting = read((data) => {
+      const mine = new Set(data.listingProperties.filter((p) => p.landlordId === user.id).map((p) => p.id))
+      return data.listingRooms.some((r) => mine.has(r.propertyId) && !r.deletedAt && r.activeTenancy)
+    })
+    if (renting) throw new ApiError(409, 'ACTIVE_TENANCY')
     return mutate((data) => {
       data.users = data.users.filter((u) => u.id !== user.id)
       data.deletedUsers.push({ id: user.id, email: user.email, phone: user.phone, deletedAt: new Date().toISOString() })
