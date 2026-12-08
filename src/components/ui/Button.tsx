@@ -3,7 +3,8 @@ import { Link } from '@/components/nav/AppLink'
 import { Icon, type IconName } from './Icon'
 import styles from './Button.module.css'
 
-type Variant = 'dark' | 'light' | 'glass' | 'outline' | 'ghost'
+/** danger: nút xác nhận việc không hoàn tác được (gỡ, xóa) */
+type Variant = 'dark' | 'light' | 'glass' | 'outline' | 'ghost' | 'danger'
 type Size = 'sm' | 'md' | 'lg'
 
 type BaseProps = {
