@@ -19,7 +19,7 @@ function findByAccount(users: MockUser[], account: string): MockUser | undefined
   return phone ? users.find((u) => u.phone === phone) : undefined
 }
 
-function sendOtp(tickets: { email: string; expiresAt: string; resendAt: string; sends: number; attempts: number }[], email: string): OtpSent {
+export function sendOtp(tickets: { email: string; expiresAt: string; resendAt: string; sends: number; attempts: number }[], email: string): OtpSent {
   const existing = tickets.find((t) => t.email === email)
   if (existing && Date.parse(existing.resendAt) > Date.now()) throw new ApiError(429, 'OTP_RESEND_TOO_SOON', {}, Math.ceil((Date.parse(existing.resendAt) - Date.now()) / 1000))
   if (existing && existing.sends >= MAX_SENDS) throw new ApiError(429, 'EMAIL_LOCKED')
@@ -35,7 +35,7 @@ function sendOtp(tickets: { email: string; expiresAt: string; resendAt: string; 
   return { message: 'Verification code sent.', email, expiresAt: ticket.expiresAt, resendAvailableAt: ticket.resendAt, sendsRemaining: MAX_SENDS - ticket.sends }
 }
 
-function checkOtp(tickets: { email: string; expiresAt: string; attempts: number }[], email: string, code: string) {
+export function checkOtp(tickets: { email: string; expiresAt: string; attempts: number }[], email: string, code: string) {
   const ticket = tickets.find((t) => t.email === email)
   if (!ticket) throw new ApiError(400, 'OTP_INVALID')
   if (Date.parse(ticket.expiresAt) < Date.now()) throw new ApiError(400, 'OTP_EXPIRED')
