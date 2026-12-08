@@ -141,3 +141,50 @@
   color: var(--ink-2);
   overflow-wrap: anywhere;
 }
+
+/* ---- Xóa tài khoản: vùng nguy hiểm cuối trang ---- */
+.dangerZone {
+  border-color: rgba(180, 35, 53, 0.22);
+}
+
+.dangerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.dangerTitle {
+  color: var(--danger);
+}
+
+/* Hai lớp để thắng màu của biến thể outline trong Button.module.css */
+.dangerZone .dangerBtn {
+  flex: none;
+  border-color: rgba(180, 35, 53, 0.35);
+  color: var(--danger);
+}
+
+.dangerZone .dangerBtn:hover:not(:disabled) {
+  border-color: var(--danger);
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+.effects {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+@media (max-width: 600px) {
+  .dangerRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
