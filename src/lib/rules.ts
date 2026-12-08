@@ -3,9 +3,15 @@
 
 export const PAGE_SIZE = 20 // BR-21, RoomSearchService.PageSize
 
+/**
+ * Tin đăng (BR-12, ListingValidator.ValidateRoom): tiêu đề 20-100 ký tự; mã phòng tối đa 20 ký tự; mô tả 50-3.000 ký tự;
+ * 3-15 ảnh; giá thuê 300.000-50.000.000 đ; tiền cọc 0 đến 3 tháng tiền phòng; diện tích 5-200 m² (tối đa một chữ số thập phân);
+ * tầng -5 đến 100; ở tối đa 1-10 người.
+ */
 export const LISTING = {
   titleMin: 20,
   titleMax: 100,
+  roomCodeMax: 20,
   descriptionMin: 50,
   descriptionMax: 3000,
   photosMin: 3,
@@ -15,9 +21,32 @@ export const LISTING = {
   depositMaxMonths: 3,
   areaMin: 5,
   areaMax: 200,
+  floorMin: -5,
+  floorMax: 100,
   peopleMin: 1,
   peopleMax: 10,
-} as const // BR-12
+} as const
+
+/**
+ * Dãy trọ (BR-13, BR-16; ListingValidator.ValidateProperty): tên tối đa 150 ký tự, số nhà và đường tối đa 255 ký tự; giá điện
+ * 0-10.000 đ/kWh; giá nước và phí dịch vụ 0-50.000.000 đ; vị trí ghim trong khung lãnh thổ Việt Nam (vĩ độ 6-23,5, kinh độ 102-117,5).
+ */
+export const PROPERTY = {
+  nameMax: 150,
+  addressMax: 255,
+  electricityMax: 10_000,
+  feeMax: 50_000_000,
+  latMin: 6,
+  latMax: 23.5,
+  lngMin: 102,
+  lngMax: 117.5,
+} as const
+
+/**
+ * Vòng đời tin (BR-14, BR-15; ListingValidator.MaxAvailableSoonDays, ListingMaintenanceJob.AutoHideAfterDays): phòng Sắp trống có
+ * ngày trống trong 60 ngày tới; tin Đã duyệt 30 ngày chưa sửa hay xác nhận còn trống thì được nhắc, 45 ngày thì tự Ẩn.
+ */
+export const LISTING_LIFECYCLE = { availableSoonMaxDays: 60, remindAfterDays: 30, autoHideAfterDays: 45 } as const
 
 export const SEARCH_RADIUS_KM = [1, 2, 3, 5, 10] as const // FR-SRCH-03, SearchValidator.RadiiKm
 /** BR-22: backend chỉ tính đường đi tới các cơ sở trường trong 10 km; lọc theo trường mà không chọn khoảng cách thì là trong 10 km */
