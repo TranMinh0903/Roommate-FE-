@@ -160,6 +160,8 @@ export function loadFacebook(language: string): Promise<FacebookSdk> {
  * `rerequest`: lần trước người dùng bỏ quyền email (backend báo EXTERNAL_EMAIL_REQUIRED) thì hỏi lại quyền đó.
  */
 export function facebookLogin(language: string, rerequest: boolean): Promise<string | null> {
+  // Facebook chặn FB.login trên trang http (kể cả localhost) mà không báo gì cho trang: báo rõ thay vì bấm không thấy gì
+  if (window.location.protocol !== 'https:') return Promise.reject(new FacebookNeedsHttpsError())
   const open = (fb: FacebookSdk) =>
     new Promise<string | null>((resolve) =>
       fb.login((response) => resolve(response.authResponse?.accessToken ?? null), {
@@ -169,6 +171,9 @@ export function facebookLogin(language: string, rerequest: boolean): Promise<str
     )
   return facebookReady ? open(facebookReady) : loadFacebook(language).then(open)
 }
+
+/** Trang đang chạy bằng http: Facebook Login chỉ chạy trên https */
+export class FacebookNeedsHttpsError extends Error {}
 
 /** Tên, email, ảnh của người vừa đăng nhập Facebook (chỉ để hiện); lỗi hoặc chờ quá 4 giây thì bỏ qua */
 export function facebookProfile(): Promise<SocialProfile | null> {

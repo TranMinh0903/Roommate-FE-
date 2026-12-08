@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import type { SocialProvider } from '@/types/auth'
 import { USE_MOCK } from '@/api/client'
-import { facebookLogin, facebookProfile, googleProfile, loadFacebook, loadGoogle, onGoogleCredential, socialProviders } from '@/auth/socialProviders'
+import { FacebookNeedsHttpsError, facebookLogin, facebookProfile, googleProfile, loadFacebook, loadGoogle, onGoogleCredential, socialProviders } from '@/auth/socialProviders'
 import { Icon } from '@/components/ui/Icon'
 import { DemoProviderDialog } from './DemoProviderDialog'
 import { ProviderMark } from './ProviderMark'
@@ -42,7 +42,8 @@ export function SocialButtons({ social, disabled = false }: SocialButtonsProps) 
         if (!token) return social.abort('Facebook')
         await social.signIn({ provider: 'Facebook', token, profile: await facebookProfile() })
       },
-      () => social.abort('Facebook', t('auth.social.loadFailed', { provider: 'Facebook' })),
+      (error: unknown) =>
+        social.abort('Facebook', error instanceof FacebookNeedsHttpsError ? t('auth.social.facebookHttps') : t('auth.social.loadFailed', { provider: 'Facebook' })),
     )
   }
 

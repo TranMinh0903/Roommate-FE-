@@ -841,6 +841,7 @@ export const vi = {
       or: 'hoặc',
       continueWith: 'Tiếp tục với {{provider}}',
       loadFailed: 'Chưa tải được {{provider}}. Bạn kiểm tra mạng (hoặc tắt trình chặn quảng cáo cho trang này) rồi bấm lại.',
+      facebookHttps: 'Facebook chỉ cho đăng nhập trên trang https. Mở RoomMate bằng địa chỉ https:// rồi thử lại.',
       expired: 'Phiên đăng nhập {{provider}} đã hết hạn. Bạn bấm nút {{provider}} lần nữa nhé.',
       created: 'Đã tạo tài khoản. Chào {{name}}!',
       signupTitle: 'Tạo tài khoản mới',

@@ -837,6 +837,7 @@ export const en: Messages = {
       or: 'or',
       continueWith: 'Continue with {{provider}}',
       loadFailed: "Couldn't load {{provider}}. Check your connection (or turn off the ad blocker for this site) and try again.",
+      facebookHttps: 'Facebook only allows sign-in on https pages. Open RoomMate at an https:// address and try again.',
       expired: 'Your {{provider}} sign-in has expired. Please press the {{provider}} button again.',
       created: 'Account created. Hi {{name}}!',
       signupTitle: 'Create your account',
