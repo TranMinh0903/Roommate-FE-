@@ -147,12 +147,17 @@ function parseList(raw: string | null): string[] {
   return raw ? raw.split(',').map((s) => s.trim()).filter(Boolean) : []
 }
 
+/** Cùng điều kiện với SearchValidator: đủ bốn cạnh, nam < bắc, tây < đông, vĩ độ trong ±90, kinh độ trong ±180 */
 function parseBounds(raw: string | null): Bounds | null {
   const parts = parseList(raw).map(Number)
   if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n))) return null
   const [north, south, east, west] = parts
-  return south < north && west < east ? { north, south, east, west } : null
+  const valid = south < north && west < east && south >= -90 && north <= 90 && west >= -180 && east <= 180
+  return valid ? { north, south, east, west } : null
 }
+
+/** Mã cơ sở trường là Guid (route và tham số của backend đều kiểm tra); link sửa tay sai dạng thì bỏ qua */
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export function parseSearch(params: URLSearchParams): SearchState {
   const price = params.get('gia')
@@ -166,7 +171,7 @@ export function parseSearch(params: URLSearchParams): SearchState {
 
   return {
     q: params.get('q')?.trim().slice(0, 200) ?? '',
-    campusId: params.get('truong') || null,
+    campusId: GUID.test(params.get('truong') ?? '') ? params.get('truong') : null,
     distance: parseDistance(params.get('pham-vi')),
     price: PRICE_PRESETS.find((p) => p.value === price)?.value ?? null,
     area: AREA_PRESETS.find((a) => a.value === area)?.value ?? null,
