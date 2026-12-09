@@ -150,13 +150,24 @@ export function descriptionProblem(text: string): 'length' | 'phone' | 'link' | 
   return null
 }
 
-/** Lỗi của bước 2 (thông tin phòng); câu theo ngôn ngữ đang chọn */
-export function roomInfoErrors(d: RoomDraft, forCreate: boolean, t: TFunction): RoomErrors {
+/** Mã phòng đã dùng trong một dãy, viết thường (BR-12: không trùng trong dãy, không phân biệt hoa thường), bỏ phòng đang sửa */
+export function takenRoomCodes(rooms: readonly LandlordRoom[], propertyId: string | null, exceptRoomId: string | null): Set<string> {
+  return new Set(
+    rooms
+      .filter((r) => r.propertyId === propertyId && r.id !== exceptRoomId && r.roomCode?.trim())
+      .map((r) => r.roomCode!.trim().toLowerCase()),
+  )
+}
+
+/** Lỗi của bước 2 (thông tin phòng); câu theo ngôn ngữ đang chọn. `taken`: mã phòng khác trong dãy đã dùng (takenRoomCodes) */
+export function roomInfoErrors(d: RoomDraft, forCreate: boolean, t: TFunction, taken: ReadonlySet<string> = new Set()): RoomErrors {
   const e: RoomErrors = {}
   const title = collapseSpaces(d.title)
   if (title.length < LISTING.titleMin || title.length > LISTING.titleMax)
     e.title = t('listing.errors.title', { min: LISTING.titleMin, max: LISTING.titleMax, count: title.length })
-  if (d.roomCode.trim().length > LISTING.roomCodeMax) e.roomCode = t('listing.errors.roomCode', { max: LISTING.roomCodeMax })
+  const code = d.roomCode.trim()
+  if (code.length > LISTING.roomCodeMax) e.roomCode = t('listing.errors.roomCode', { max: LISTING.roomCodeMax })
+  else if (code && taken.has(code.toLowerCase())) e.roomCode = t('listing.errors.roomCodeTaken', { code })
   const area = num(d.areaM2)
   if (area === null || area < LISTING.areaMin || area > LISTING.areaMax || Math.round(area * 10) / 10 !== area)
     e.areaM2 = t('listing.errors.area', { min: LISTING.areaMin, max: LISTING.areaMax })
@@ -193,7 +204,10 @@ export function serverRoomErrors(fieldErrors: Record<string, string[]>, d: RoomD
   const first = (key: string) => fieldErrors[key]?.[0] ?? ''
   const local = { ...roomInfoErrors(d, true, t), ...photoErrors(d, t) }
   if (has('title')) e.title = local.title ?? t('listing.errors.title', { min: LISTING.titleMin, max: LISTING.titleMax, count: collapseSpaces(d.title).length })
-  if (has('roomCode')) e.roomCode = t('listing.errors.roomCode', { max: LISTING.roomCodeMax })
+  if (has('roomCode'))
+    e.roomCode = /already uses/.test(first('roomCode'))
+      ? t('listing.errors.roomCodeTaken', { code: d.roomCode.trim() })
+      : t('listing.errors.roomCode', { max: LISTING.roomCodeMax })
   if (has('roomType')) e.roomType = t('listing.errors.roomType')
   if (has('genderRestriction')) e.genderRestriction = t('listing.errors.gender')
   if (has('areaM2')) e.areaM2 = t('listing.errors.area', { min: LISTING.areaMin, max: LISTING.areaMax })

@@ -1840,6 +1840,7 @@ export const en: Messages = {
       title_one: 'The title needs {{min}} to {{max}} characters; it has {{count}}.',
       title_other: 'The title needs {{min}} to {{max}} characters; it has {{count}}.',
       roomCode: 'The room code can be at most {{max}} characters.',
+      roomCodeTaken: 'This building already has a room {{code}}. Use another code so you and tenants do not mix the rooms up.',
       roomType: 'Choose a room type.',
       gender: 'Choose who can live here.',
       area: 'Area is {{min}} to {{max}} m² with at most one decimal place.',
@@ -2111,6 +2112,7 @@ export const en: Messages = {
       ROOM_CHANGED: 'The landlord just edited this listing. Reload to see the latest version.',
       ROOM_HAS_TENANCY: 'This room has a tenant.',
       ROOM_FULL: 'This room is full.',
+      ROOM_CODE_TAKEN: 'Another room in this building already uses this room code. Please pick another one.',
       ACTIVE_TENANCY: "There's an active tenancy, so this can't be done yet.",
 
       // ---- AI ----
