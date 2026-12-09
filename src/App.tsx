@@ -50,6 +50,7 @@ const router = createBrowserRouter([
         children: [
           { path: paths.changePassword, lazy: page(() => import('./features/account/ChangePasswordPage')) },
           { path: paths.messages, lazy: page(() => import('./features/messages/MessagesPage')) },
+          { path: paths.notifications, lazy: page(() => import('./features/notifications/NotificationsPage')) },
         ],
       },
 
