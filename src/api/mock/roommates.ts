@@ -16,6 +16,7 @@ import type {
   RoommateWard,
   SleepSchedule,
 } from '@/types/roommate'
+import { containsContactInfo } from '@/lib/listing'
 import { ROOMMATE } from '@/lib/rules'
 import { ApiError } from '../client'
 import { addText } from './chat'
@@ -35,6 +36,8 @@ import { SAMPLE_ROOMMATES, sampleRoommateId } from './roommateSeed'
 const DAY = 86_400_000
 const NOT_FOUND = () => new ApiError(404, 'ROOMMATE_PROFILE_NOT_FOUND')
 const REQUIRED = () => new ApiError(409, 'ROOMMATE_PROFILE_REQUIRED')
+/** BR-41, BR-44 (RoommateValidator.ContactInfoNotAllowed): giới thiệu, lời nhắn hiện trước khi chấp nhận lời mời */
+const CONTACT_NOT_ALLOWED = 'Remove phone numbers, emails and links. You can chat in the app once a roommate invitation is accepted.'
 const NOT_PENDING = () => new ApiError(409, 'ROOMMATE_INVITATION_NOT_PENDING')
 
 /** Hôm nay theo giờ Việt Nam, dạng "2026-12-08" */
@@ -305,6 +308,7 @@ function validate(input: RoommateProfileInput, today: string) {
 
   const bio = input.bio?.trim() || null
   if (bio && bio.length > ROOMMATE.bioMax) errors.bio = ['Bio must not exceed 1,000 characters.']
+  else if (bio && containsContactInfo(bio)) errors.bio = [CONTACT_NOT_ALLOWED]
   if (input.roomId && input.tenancyId) errors.roomId = ['Attach either a listed room or your tenancy, not both.']
   if (Object.keys(errors).length) throw invalid(errors)
   return { bio, ids }
@@ -512,6 +516,7 @@ export function mockInvite(token: string | null, recipientId: string, message: s
     const user = requireRole(token, 'Tenant')
     const text = message?.trim() || null
     if (text && text.length > ROOMMATE.messageMax) throw invalid({ message: [`Message must not exceed ${ROOMMATE.messageMax} characters.`] })
+    if (text && containsContactInfo(text)) throw invalid({ message: [CONTACT_NOT_ALLOWED] })
     const now = Date.now()
     // Lời mời giữa hai người đã quá hạn mà job chưa chạy: chuyển Expired trước để không chặn lời mời mới (lưu dù bước sau lỗi)
     mutate((data) => prepare(data, now))
