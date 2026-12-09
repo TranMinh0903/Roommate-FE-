@@ -1,5 +1,4 @@
 import type { ListingDescriptionRequest, ListingDescriptionResponse } from '../ai'
-import type { FeeBillingType, WaterBillingType } from '@/types/roomDetail'
 import { ApiError } from '../client'
 import { amenities, campuses } from './data'
 import { invalid, simulate } from './delay'
@@ -9,7 +8,8 @@ import { wardInfo } from './locations'
 
 // Bản giả của POST /api/ai/listing-description (AiService.WriteDescriptionAsync): cùng kiểm tra, cùng hạn mức 10 lượt mỗi ngày
 // (tính lại lúc 0:00 giờ Việt Nam), cùng mã lỗi. Không gọi Gemini: ghép một bản nháp tiếng Anh cố định từ đúng các thông tin
-// backend gửi cho AI (thông số phòng, phí, nội quy, tiện ích, xã/phường, tỉnh, trường trong 5 km), không thêm gì khác (BR-75).
+// backend gửi cho AI (thông số phòng, nội quy, tiện ích, xã/phường, tỉnh, trường trong 5 km), không thêm gì khác (BR-75).
+// Giống backend: không ghi giá thuê, tiền cọc hay phí nào (giá đổi sau khi đăng thì mô tả sẽ sai; trang phòng có bảng giá riêng).
 // Gọi lại ("Viết lại") thì đổi sang cách viết thứ hai.
 
 const DAILY_LIMIT = 10 // GeminiSettings.DailyDescriptionLimit
@@ -21,10 +21,7 @@ function vnDayStart(now: number) {
   return Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth(), vn.getUTCDate()) - 7 * HOUR
 }
 
-const vnd = (n: number) => `${n.toLocaleString('en-US')} VND`
 const TYPE: Record<string, string> = { BoardingRoom: 'boarding room', MiniApartment: 'mini apartment', Dormitory: 'dormitory room', WholeHouse: 'whole house' }
-const WATER: Record<WaterBillingType, string> = { PerCubicMeter: 'per cubic meter', PerPerson: 'per person each month', FixedPerRoom: 'per room each month' }
-const FEE: Record<FeeBillingType, string> = { PerRoom: 'per room', PerPerson: 'per person' }
 
 function km(lat1: number, lng1: number, lat2: number, lng2: number) {
   const rad = Math.PI / 180
@@ -39,9 +36,7 @@ export function mockWriteDescription(token: string | null, r: ListingDescription
     if (!r.propertyId) errors.propertyId = ['Choose the property this room belongs to.']
     if (!TYPE[r.roomType]) errors.roomType = ['Room type must be BoardingRoom, MiniApartment, Dormitory or WholeHouse.']
     if (!(r.areaM2 > 0 && r.areaM2 <= 1000)) errors.areaM2 = ['Area must be between 1 and 1,000 m².']
-    if (!(r.monthlyRent > 0 && r.monthlyRent <= 100_000_000)) errors.monthlyRent = ['Monthly rent must be between 1 and 100,000,000 VND.']
     if (!(r.maxOccupants >= 1 && r.maxOccupants <= 20)) errors.maxOccupants = ['Maximum occupants must be between 1 and 20.']
-    if (r.deposit !== null && r.deposit < 0) errors.deposit = ['Deposit must not be negative.']
     if (Object.keys(errors).length) throw invalid(errors)
 
     const p = read((data) => activeProperty(data, r.propertyId))
@@ -65,14 +60,9 @@ export function mockWriteDescription(token: string | null, r: ListingDescription
         .sort((a, b) => a.d - b.d)
         .slice(0, 3)
         .map((x) => `${x.c.schoolName} - ${x.c.name} (about ${x.d.toFixed(1)} km)`)
-      const fee = (label: string, amount: number, billing: FeeBillingType) => (amount ? `${label} is ${vnd(amount)} ${FEE[billing]}` : `${label} is free`)
       const room = amenities.filter((a) => r.amenityIds.includes(a.id)).map((a) => a.name.toLowerCase())
-      const deposit = r.deposit ? `The deposit is ${vnd(r.deposit)}.` : 'No deposit is required.'
-      const costs = [
-        `The rent is ${vnd(r.monthlyRent)}/month. ${deposit}`,
-        `Electricity costs ${vnd(p.electricityPrice)} per kWh and water is ${vnd(p.waterPrice)} ${WATER[p.waterBillingType]}.`,
-        `${fee('Internet', p.internetFee, p.internetBillingType)}, ${fee('trash collection', p.trashFee, p.trashBillingType)}, and ${fee('parking', p.parkingFee, p.parkingBillingType)}.`,
-      ].join(' ')
+      const costs =
+        'The rent, deposit, electricity, water and service fees are in the price list next to this description, always with the latest prices, and you can work out a monthly estimate there before you book a viewing.'
       const rules = [
         p.curfewTime ? `The gate closes at ${p.curfewTime}.` : 'The hours are free, with no curfew.',
         p.sharedWithLandlord ? 'The landlord lives in the same building.' : 'You do not share the building with the landlord.',
@@ -85,18 +75,18 @@ export function mockWriteDescription(token: string | null, r: ListingDescription
         variant === 0
           ? [
               `This ${TYPE[r.roomType]} has ${r.areaM2} m² of space${floor} and fits up to ${people}${gender}. It is located in ${area}. ${campusText}`,
-              `Monthly costs are simple to plan. ${costs}`,
+              `Costs are simple to plan. ${costs}`,
               `House rules: ${rules} ${kit}`,
             ]
           : [
               `Looking for a place near your campus in ${area}? This ${r.areaM2} m² ${TYPE[r.roomType]}${floor} is for up to ${people}${gender}. ${kit}`,
-              `Here is what you pay each month. ${costs}`,
+              `What about the costs? ${costs}`,
               `${rules} ${campusText}`,
             ]
       let text = paragraphs.join('\n\n')
-      // BR-75: bản nháp phải từ 100 từ; câu thêm chỉ nhắc lại cách tính tiền, không thêm thông tin mới
+      // BR-75: bản nháp phải từ 100 từ; câu thêm chỉ nhắc cách nhắn tin và đặt lịch, không thêm thông tin mới
       if (text.split(/\s+/).length < 100)
-        text += '\n\nAll prices above come from the shared price list of the building, so you can work out your monthly budget before you book a viewing in the app.'
+        text += '\n\nIf the room looks right for you, send the landlord a message or book a viewing time in the app, and you will hear back as soon as the landlord replies.'
       return { description: text, remainingToday: DAILY_LIMIT - used.length - 1 }
     })
   }, 1200)
