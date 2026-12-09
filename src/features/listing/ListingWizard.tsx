@@ -20,7 +20,18 @@ import { APPROVAL_TONE, fullAddress } from '@/features/properties/roomInfo'
 import { CHECK_STEP, checklist, type CheckKey } from './checklist'
 import { removeDraft, saveDraft, type ListingDraft, type WizardStep } from './drafts'
 import { ListingPreview } from './ListingPreview'
-import { draftToRoomInput, FIELD_STEP, nextRoomDraft, photoErrors, roomInfoErrors, serverRoomErrors, type RoomDraft, type RoomErrors, type RoomField } from './roomDraft'
+import {
+  draftToRoomInput,
+  FIELD_STEP,
+  nextRoomDraft,
+  photoErrors,
+  roomInfoErrors,
+  serverRoomErrors,
+  takenRoomCodes,
+  type RoomDraft,
+  type RoomErrors,
+  type RoomField,
+} from './roomDraft'
 import { StepPhotos } from './StepPhotos'
 import { StepProperty } from './StepProperty'
 import { StepReview } from './StepReview'
@@ -45,8 +56,12 @@ type ListingWizardProps = {
   /** Tin đang sửa */
   original: LandlordRoom | null
   properties: LandlordProperty[]
+  /** Phòng của chủ trọ (để báo trùng mã phòng trong dãy ngay ở bước 2, BR-12); chưa tải xong thì là [] và backend vẫn chặn */
+  rooms: LandlordRoom[]
   amenities: Amenity[] | undefined
   onPropertyCreated: (property: LandlordProperty) => void
+  /** Vừa tạo hoặc sửa xong một phòng: tải lại danh sách phòng để lần đăng tiếp theo biết mã mới */
+  onRoomSaved: () => void
 }
 
 const time = (iso: string) => new Date(iso).toLocaleTimeString(currentLocale(), { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
@@ -55,7 +70,18 @@ const isToday = (iso: string) => new Date(iso).toDateString() === new Date().toD
 
 // Bốn bước Đăng phòng (thiết kế DangTin): Dãy trọ, Thông tin phòng, Ảnh và mô tả, Xem lại gửi duyệt; cột phải xem trước và
 // danh sách điều kiện. Đăng mới thì tự lưu bản nháp vào trình duyệt (drafts.ts); sửa tin đã gửi thì không lưu nháp, Lưu là gửi PUT.
-export function ListingWizard({ draftId, initial, createdAt, savedAt: initialSavedAt, original, properties, amenities, onPropertyCreated }: ListingWizardProps) {
+export function ListingWizard({
+  draftId,
+  initial,
+  createdAt,
+  savedAt: initialSavedAt,
+  original,
+  properties,
+  rooms,
+  amenities,
+  onPropertyCreated,
+  onRoomSaved,
+}: ListingWizardProps) {
   const { t } = useTranslation()
   const user = useUser()!
   const navigate = useAppNavigate()
@@ -130,7 +156,7 @@ export function ListingWizard({ draftId, initial, createdAt, savedAt: initialSav
 
   // ---- Lỗi theo bước ----
   const propertyErrors: PropertyErrors = state.newProperty ? { ...(attempted[1] ? validatePropertyDraft(state.newProperty, t) : {}), ...serverProperty } : {}
-  const infoErrors = roomInfoErrors(room, !editing, t)
+  const infoErrors = roomInfoErrors(room, !editing, t, takenRoomCodes(rooms, state.propertyId, original?.id ?? null))
   const mediaErrors = photoErrors(room, t)
   const roomErrors: RoomErrors = { ...(attempted[2] ? infoErrors : {}), ...(attempted[3] ? mediaErrors : {}), ...serverRoom }
   const stepOk = (k: WizardStep) =>
@@ -211,9 +237,11 @@ export function ListingWizard({ draftId, initial, createdAt, savedAt: initialSav
         if (draftId) removeDraft(user.id, draftId)
         setDone({ room: saved, kind: 'created' })
       }
+      onRoomSaved()
       top.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'VALIDATION_FAILED' && Object.keys(error.fieldErrors).length) {
+      // ROOM_CODE_TAKEN (409): dãy đã có phòng khác dùng mã này, lỗi nằm ở ô Mã phòng như các lỗi theo trường khác
+      if (error instanceof ApiError && (error.code === 'VALIDATION_FAILED' || error.code === 'ROOM_CODE_TAKEN') && Object.keys(error.fieldErrors).length) {
         const mapped = serverRoomErrors(error.fieldErrors, room, t)
         setServerRoom(mapped)
         const first = (Object.keys(mapped) as RoomField[]).map((f) => FIELD_STEP[f]).sort()[0]

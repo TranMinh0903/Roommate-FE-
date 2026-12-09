@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { LandlordProperty } from '@/types/listing'
 import { getAmenities } from '@/api/catalog'
-import { getMyRoom, getProperties } from '@/api/listings'
+import { getMyRoom, getMyRooms, getProperties } from '@/api/listings'
 import { useUser } from '@/auth/session'
 import { useAsync } from '@/hooks/useAsync'
 import { paths } from '@/routes'
@@ -37,6 +37,8 @@ export default function ListingPage() {
   const properties = useAsync(() => getProperties(), [user.id], 'landlordProperties')
   const amenities = useAsync(() => getAmenities(), [], 'amenities')
   const room = useAsync(() => (roomId ? getMyRoom(roomId) : Promise.resolve(null)), [roomId])
+  // Phòng đã có (BR-12: báo trùng mã phòng trong dãy ngay ở bước 2); không chờ tải xong mới mở trình đăng phòng
+  const rooms = useAsync(() => getMyRooms(), [user.id], 'landlordRooms')
   // Dãy vừa tạo ở bước 1: thêm vào danh sách ngay, không chờ tải lại
   const [added, setAdded] = useState<LandlordProperty[]>([])
   const allProperties = [...added.filter((a) => !properties.data?.some((p) => p.id === a.id)), ...(properties.data ?? [])]
@@ -105,8 +107,10 @@ export default function ListingPage() {
         savedAt={stored?.savedAt ?? null}
         original={original}
         properties={allProperties}
+        rooms={rooms.data ?? []}
         amenities={amenities.data}
         onPropertyCreated={(p) => setAdded((prev) => [p, ...prev])}
+        onRoomSaved={rooms.reload}
       />
     )
   }
