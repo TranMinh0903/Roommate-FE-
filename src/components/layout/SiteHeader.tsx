@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/Button'
 import { Icon, type IconName } from '@/components/ui/Icon'
 import { StableText } from '@/components/ui/StableText'
 import { toast } from '@/components/ui/toast'
+import { useNotificationsLive, useUnreadNotifications } from '@/features/notifications/unread'
 import { Brand } from './Brand'
 import { LanguageSwitch } from './LanguageSwitch'
 import styles from './SiteHeader.module.css'
@@ -79,6 +80,9 @@ export function SiteHeader({ overlay = false, wide = false }: SiteHeaderProps) {
   const account = useDisclosure()
   const mobile = useDisclosure()
   const here = location.pathname + location.search
+  // Chuông thông báo: số chưa đọc, thông báo mới tới qua realtime thì tăng số và hiện báo nhỏ
+  const unread = useUnreadNotifications()
+  useNotificationsLive()
 
   // `text` nhận hàm t của từng ngôn ngữ để StableText giữ bề rộng link không đổi khi đổi VI | EN
   const links: { key: string; to: string; text: (tt: TFunction) => string }[] = [
@@ -138,6 +142,19 @@ export function SiteHeader({ overlay = false, wide = false }: SiteHeaderProps) {
                   <Icon name="heart" size={18} />
                 </Link>
               )}
+              <Link
+                to={paths.notifications}
+                className={styles.iconBtn}
+                aria-label={unread ? t('header.notificationsUnread', { count: unread }) : t('header.menu.notifications')}
+                aria-current={location.pathname === paths.notifications ? 'page' : undefined}
+              >
+                <Icon name="bell" size={18} />
+                {unread ? (
+                  <span className={styles.badge} aria-hidden="true">
+                    {unread > 99 ? '99+' : unread}
+                  </span>
+                ) : null}
+              </Link>
               <div className={styles.menuWrap} ref={account.ref}>
                 <button
                   type="button"

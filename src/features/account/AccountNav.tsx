@@ -3,14 +3,16 @@ import { useTranslation } from 'react-i18next'
 import { paths } from '@/routes'
 import { useUser } from '@/auth/session'
 import { Icon, type IconName } from '@/components/ui/Icon'
+import { useUnreadNotifications } from '@/features/notifications/unread'
 import styles from './AccountNav.module.css'
 
 type Tab = { to: string; label: string; icon: IconName; count?: number }
 
-/** Thanh tab của khu tài khoản (thiết kế DaLuu): Đã lưu, Đã xem, Lịch hẹn, Tin nhắn, Tài khoản */
+/** Thanh tab của khu tài khoản (thiết kế DaLuu): Đã lưu, Đã xem, Lịch hẹn, Tin nhắn, Thông báo, Tài khoản */
 export function AccountNav({ savedCount }: { savedCount?: number }) {
   const { t } = useTranslation()
   const user = useUser()
+  const unread = useUnreadNotifications()
   if (!user) return null
   const tabs: Tab[] =
     user.role === 'Landlord'
@@ -25,7 +27,10 @@ export function AccountNav({ savedCount }: { savedCount?: number }) {
           { to: paths.appointments, label: t('header.menu.appointments'), icon: 'cal' },
           { to: paths.messages, label: t('header.menu.messages'), icon: 'chat' },
         ]
-  tabs.push({ to: paths.changePassword, label: t('header.menu.account'), icon: 'user' })
+  tabs.push(
+    { to: paths.notifications, label: t('header.menu.notifications'), icon: 'bell', count: unread ?? undefined },
+    { to: paths.changePassword, label: t('header.menu.account'), icon: 'user' },
+  )
 
   return (
     <nav className={`glass ${styles.nav}`} aria-label={t('header.menu.accountNav')}>
