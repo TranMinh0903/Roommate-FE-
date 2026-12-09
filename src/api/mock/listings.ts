@@ -291,6 +291,19 @@ export function mockDeleteProperty(token: string | null, id: string): Promise<nu
 
 // ---- Phòng ----
 
+/**
+ * BR-12 (ListingService.EnsureRoomCodeFreeAsync): mã phòng không trùng với phòng khác còn hoạt động trong cùng dãy, không phân biệt
+ * hoa thường; phòng đang sửa giữ nguyên mã của mình thì được, phòng không có mã thì không kiểm tra.
+ */
+function ensureRoomCodeFree(data: Db, propertyId: string, roomCode: string | null, exceptId: string | null) {
+  if (!roomCode) return
+  const code = roomCode.toLowerCase()
+  const taken = data.listingRooms.some(
+    (r) => r.propertyId === propertyId && r.id !== exceptId && !r.deletedAt && r.roomCode?.trim().toLowerCase() === code,
+  )
+  if (taken) throw new ApiError(409, 'ROOM_CODE_TAKEN', { roomCode: ['Another room in this property already uses this room code.'] })
+}
+
 export function mockCreateRoom(token: string | null, propertyId: string, input: RoomInput): Promise<LandlordRoom> {
   return simulate(() => {
     const user = requireRole(token, 'Landlord')
@@ -300,6 +313,7 @@ export function mockCreateRoom(token: string | null, propertyId: string, input: 
     ensureAmenities(valid.amenityIds, [])
     return mutate((data) => {
       findProperty(data, user.id, propertyId)
+      ensureRoomCodeFree(data, propertyId, valid.roomCode, null)
       const at = now()
       // BR-11: tin mới bắt đầu ở Chờ duyệt
       const room: MockListing = {
@@ -366,6 +380,7 @@ export function mockUpdateRoom(token: string | null, id: string, input: RoomInpu
     ensureAmenities(valid.amenityIds, current.amenityIds)
     return mutate((data) => {
       const room = findRoom(data, user.id, id)
+      ensureRoomCodeFree(data, room.propertyId, valid.roomCode, room.id)
       const at = now()
       const sameImages = JSON.stringify(valid.images) === JSON.stringify(room.images.map(({ publicId, url }) => ({ publicId, url })))
       const keyFieldsChanged =
