@@ -44,7 +44,8 @@ src/
     saved.ts        Tin đã lưu, phòng đã xem
     appointments.ts Lịch hẹn của người thuê; lịch của chủ trọ (lọc theo trạng thái, khoảng ngày), xác nhận, từ chối, hủy lịch
     chat.ts         Hội thoại, tin nhắn, đã xem, chặn
-    realtime.ts     Kết nối SignalR /hubs/realtime: tin mới, "đã xem", tự nối lại
+    realtime.ts     Kết nối SignalR /hubs/realtime: tin mới, "đã xem", thông báo mới, tự nối lại
+    notifications.ts Trung tâm thông báo: danh sách (mới nhất trước, tải thêm), số chưa đọc, đánh dấu đã đọc
     reports.ts      Báo cáo tin phòng, cuộc trò chuyện, hồ sơ ở ghép
     roommates.ts    Tìm bạn ở ghép: hồ sơ, bật/tắt, gợi ý, chi tiết kèm điểm, lời mời, ẩn hồ sơ
     listings.ts     Dãy trọ và phòng của chủ trọ: thêm, sửa, xóa dãy; phòng của tôi, đổi trạng thái, xác nhận còn trống, xóa, thống kê 7/30 ngày
@@ -73,6 +74,7 @@ src/
     listing/        Đăng phòng 4 bước: ListingWizard, từng bước (Step*.tsx), thẻ xem trước và danh sách điều kiện, bản nháp lưu ở trình duyệt (drafts.ts), hàng bản nháp ở Dãy trọ của tôi
     viewings/       Lịch xem phòng của chủ trọ: thẻ yêu cầu, lịch tuần, thanh chi tiết, hộp từ chối / hủy kèm lý do
     messages/       Tin nhắn: danh sách hội thoại, khung chat, ô soạn tin; useChat.ts giữ trạng thái và nghe realtime
+    notifications/  Thông báo: màn danh sách, dựng câu theo ngôn ngữ và link theo loại, số chưa đọc dùng chung (chuông, tab)
     roommates/      Tìm bạn ở ghép: 4 mục (gợi ý, lời mời, hồ sơ của tôi, đã ẩn), thẻ gợi ý, chi tiết hồ sơ, hộp mời
   hooks/            useAsync (gọi API, theo dõi đang tải và lỗi, nhớ kết quả gần đây), useMediaQuery
   lib/              Định dạng tiền, khoảng cách, thời gian theo ngôn ngữ; chữ cho giá trị của backend; kiểm tra ô nhập; giới hạn lấy từ SRS; danh sách ngân hàng VietQR (banks.ts); hiệu ứng chuyển trang (viewTransition.ts)
@@ -190,18 +192,33 @@ Máy chủ ô bản đồ của OpenStreetMap chỉ cho dùng ít (đồ án, ch
 | `/lich-hen` | Lịch hẹn xem phòng | Đã code, chỉ Người thuê (lọc theo trạng thái, hủy lịch kèm lý do, nhắn chủ trọ, đặt lịch khác). `?loc=sap-toi`, `da-ket-thuc`, `cho-xac-nhan`, `da-xac-nhan`, `da-dien-ra`, `bi-tu-choi`, `da-huy`, `het-han` |
 | `/o-ghep` | Tìm bạn ở ghép | Đã code, chỉ Người thuê (gợi ý kèm % hợp nhau, chi tiết 8 tiêu chí, mời, chấp nhận/từ chối/hủy lời mời, hồ sơ của tôi, bật/tắt, ẩn, chặn, báo cáo). `?muc=loi-moi` (`&hop=da-gui`), `ho-so`, `da-an`; `?nguoi=<userId>` mở sẵn hồ sơ một người |
 | `/tin-nhan` | Tin nhắn | Đã code, cần đăng nhập (realtime, đã xem, số chưa đọc, chặn, báo cáo). `?hoi-thoai=<id>` mở thẳng một cuộc trò chuyện |
+| `/thong-bao` | Thông báo | Đã code, cần đăng nhập (mọi vai trò): danh sách theo ngày, lọc chưa đọc, đánh dấu đã đọc hết, thông báo mới tới qua realtime; chuông có số chưa đọc trên thanh menu |
 | `/chu-tro/day-tro` | Dãy trọ của tôi | Đã code, chỉ Chủ trọ (thêm, sửa, xóa dãy; đổi nhanh trạng thái phòng, xác nhận còn trống, xóa phòng, thống kê 7/30 ngày, lịch xem sắp tới). `?day=<mã dãy>`, `loc=dang-hien-thi`, `cho-duyet`, `can-sua`, `khong-hien-thi`, `ky=30` |
 | `/chu-tro/dang-phong` | Đăng phòng | Đã code, chỉ Chủ trọ (4 bước, tạo dãy mới ngay ở bước 1, tải ảnh, AI viết mô tả, xem trước, tự lưu bản nháp; sửa và gửi duyệt lại tin đã gửi). `?day=<mã dãy>` đăng vào dãy đó, `?nhap=<mã nháp>` tiếp tục bản nháp, `?phong=<mã phòng>` sửa tin |
 | `/chu-tro/lich-xem` | Lịch xem phòng | Đã code, chỉ Chủ trọ (Cần xác nhận / Sắp tới / Đã qua, lịch tuần, xác nhận, từ chối, hủy kèm lý do, nhắn người thuê). `?loc=sap-toi`, `da-qua` |
 
 ### Tin nhắn
 
-- Danh sách và tin nhắn tải qua REST (`src/api/chat.ts`); tin mới và "đã xem" của người kia tới qua SignalR `/hubs/realtime` (`src/api/realtime.ts`), token gửi qua query `access_token` như backend yêu cầu. Chỉ mở kết nối khi đang ở màn Tin nhắn.
+- Danh sách và tin nhắn tải qua REST (`src/api/chat.ts`); tin mới và "đã xem" của người kia tới qua SignalR `/hubs/realtime` (`src/api/realtime.ts`), token gửi qua query `access_token` như backend yêu cầu. Kết nối mở khi đã đăng nhập (chuông thông báo trên thanh menu cũng nghe kênh này).
 - Mất kết nối thì tự nối lại và báo trên khung chat; nối lại xong thì tải lại danh sách và tin mới nhất để không sót tin.
 - Đang mở một cuộc trò chuyện và tab đang hiện thì tự đánh dấu đã xem (`POST /read`). Tiêu đề tab có số tin chưa đọc.
 - Enter để gửi, Shift + Enter xuống dòng; đang gõ dấu bằng bộ gõ (IME) thì Enter không gửi.
 - Gửi ảnh: nút ảnh cạnh ô nhập (hoặc dán ảnh), tối đa 5 ảnh mỗi tin (BR-31). Ảnh tải lên Cloudinary ngay khi chọn, có tiến độ trên từng ảnh; nút Gửi chờ ảnh tải xong. Tin chỉ có ảnh cũng gửi được.
 - Chế độ dữ liệu giả: tin đầu tiên bạn gửi trong một cuộc trò chuyện, chủ trọ giả "xem" sau 2 giây và trả lời sau 4 giây, để thử được phần realtime.
+
+### Thông báo
+
+- Không có tấm thiết kế riêng: dựng theo kiểu các màn Đã lưu, Lịch hẹn (thẻ kính, Segmented). Chuông trên thanh menu và tab "Thông báo"
+  trong thanh tài khoản có số chưa đọc (`src/features/notifications/unread.ts`, dùng chung một số).
+- Backend lưu tiêu đề, nội dung bằng tiếng Anh; `data.args` có giá trị gốc (tên người, tên phòng, giờ UTC, lý do...) nên web dựng lại câu
+  theo ngôn ngữ đang chọn (`notificationView.ts`, chữ ở `notifications.types` trong i18n). Thông báo cũ không có `args` thì tiêu đề vẫn
+  dịch theo loại, nội dung giữ câu tiếng Anh của backend.
+- Bấm một thông báo: đánh dấu đã đọc rồi mở đúng màn hình (lịch hẹn hoặc lịch xem phòng, sửa tin bị từ chối, Dãy trọ của tôi, lời mời ở ghép,
+  cuộc trò chuyện...). Loại chưa có màn hình trên web (lượt thuê, hóa đơn, chi chung) ghi "Xem chi tiết trong ứng dụng RoomMate trên điện thoại".
+- Thông báo mới tới qua SignalR (sự kiện `notification`): chuông tăng số, hiện báo nhỏ kèm nút Xem, màn Thông báo thêm lên đầu danh sách.
+  Vì chuông nằm trên thanh menu, người đã đăng nhập luôn giữ một kết nối realtime (trước đây chỉ mở ở màn Tin nhắn).
+- Dữ liệu giả: chủ trọ mẫu và người thuê mẫu có sẵn vài thông báo; đặt lịch, xác nhận, từ chối, hủy lịch, mời và chấp nhận ở ghép tạo
+  thông báo cho bên kia giống backend (`src/api/mock/notifications.ts`).
 
 ### Tài khoản nhận tiền
 
