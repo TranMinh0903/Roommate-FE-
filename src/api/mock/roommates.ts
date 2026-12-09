@@ -22,6 +22,7 @@ import { addText } from './chat'
 import { campuses, campusProvinceCode, mockRooms, wards } from './data'
 import { invalid, simulate } from './delay'
 import { MOCK_PASSWORD, mutate, read, requireRole, type Db, type MockConversation, type MockRoommateProfile } from './db'
+import { notify } from './notifications'
 import { isMatch, score, type ScorableProfile } from './roommateScorer'
 import { SAMPLE_ROOMMATES, sampleRoommateId } from './roommateSeed'
 
@@ -542,6 +543,8 @@ export function mockInvite(token: string | null, recipientId: string, message: s
       if (declinedAt && until > now) throw new ApiError(409, 'ROOMMATE_REINVITE_TOO_SOON', {}, Math.ceil((until - now) / 1000))
 
       const invitation = newInvitation(data, user.id, recipientId, text, now)
+      // FR-RM-05: báo người nhận có lời mời ở ghép
+      notify(data, recipientId, 'RoommateInvitation', { name: user.fullName }, { userId: user.id, conversationId: invitation.id })
       return toInvitation(data, invitation, them, me.profile, now)
     })
   }, 450)
@@ -598,6 +601,8 @@ export function mockAnswer(token: string | null, conversationId: string, verb: '
           c.userALastReadId = first.id
           c.userBLastReadId = first.id
         }
+        // FR-RM-05: báo người mời là lời mời đã được chấp nhận
+        notify(data, c.userAId, 'RoommateInvitationAccepted', { name: user.fullName }, { userId: user.id, conversationId: c.id })
         return { conversationId: c.id, status: 'Accepted' }
       }
       if (verb === 'decline') {
