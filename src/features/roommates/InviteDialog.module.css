@@ -71,6 +71,12 @@
   font-weight: 600;
 }
 
+.error {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--danger);
+}
+
 .note {
   margin: 0;
   font-size: 13px;
