@@ -1,5 +1,6 @@
 import { HubConnectionBuilder, LogLevel, type HubConnection } from '@microsoft/signalr'
 import type { ChatMessage, ReadReceipt } from '@/types/chat'
+import type { AppNotification } from '@/types/notification'
 import { currentAccessToken, USE_MOCK } from './client'
 import { emitRealtime, emitRealtimeSync, realtimeListeners, setRealtimeStatus, type RealtimeListeners } from './realtimeBus'
 
@@ -9,7 +10,7 @@ export { useRealtimeStatus, type RealtimeListeners, type RealtimeStatus } from '
 // thư viện SignalR tự làm). Server chỉ đẩy sự kiện xuống; gửi tin, đánh dấu đã xem đều đi qua REST API.
 //   "message" → ChatMessage   tin mới trong hội thoại mình tham gia (cả tin mình vừa gửi, để các tab khác cũng thấy)
 //   "read"    → ReadReceipt   người kia đã xem tới tin nào
-//   ("notification" cho trung tâm thông báo: chưa dùng ở web)
+//   "notification" → AppNotification  thông báo mới của mình (chuông trên thanh menu, màn Thông báo)
 //
 // Chỉ mở kết nối khi có màn đang nghe (subscribeRealtime), đóng khi không còn ai nghe. Mất kết nối thì tự nối lại;
 // mỗi lần nối được (kể cả lần đầu) gọi `sync` để màn tải lại phần có thể đã lỡ trong lúc mất kết nối.
@@ -50,6 +51,7 @@ function connect() {
     .build()
   c.on('message', (m: ChatMessage) => emitRealtime('message', m))
   c.on('read', (r: ReadReceipt) => emitRealtime('read', r))
+  c.on('notification', (n: AppNotification) => emitRealtime('notification', n))
   c.onreconnecting(() => setRealtimeStatus('reconnecting'))
   c.onreconnected(() => {
     setRealtimeStatus('connected')
