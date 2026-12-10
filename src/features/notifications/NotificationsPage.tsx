@@ -36,11 +36,18 @@ export default function NotificationsPage() {
   const [loadingMore, setLoadingMore] = useState(false)
   const [markingAll, setMarkingAll] = useState(false)
   const [attempt, setAttempt] = useState(0)
+  // Mốc "bây giờ" cho nhóm Hôm nay / Hôm qua, cập nhật mỗi phút để qua nửa đêm thì nhóm tự đổi
+  const [now, setNow] = useState(() => Date.now())
 
   const title = t('notifications.title')
   useEffect(() => {
     document.title = `${title} · RoomMate`
   }, [title])
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000)
+    return () => window.clearInterval(timer)
+  }, [])
 
   // Trang đầu; nối lại realtime thì tải lại để không sót thông báo tới lúc mất kết nối
   const reload = useCallback(() => setAttempt((n) => n + 1), [])
@@ -110,8 +117,8 @@ export default function NotificationsPage() {
 
   const shown = useMemo(() => (items ?? []).filter((n) => filter === 'all' || !n.readAt), [items, filter])
   const groups = useMemo(() => {
-    const today = dayKey(new Date().toISOString())
-    const yesterday = dayKey(new Date(Date.now() - 86_400_000).toISOString())
+    const today = dayKey(new Date(now).toISOString())
+    const yesterday = dayKey(new Date(now - 86_400_000).toISOString())
     const out: { key: string; label: string; items: AppNotification[] }[] = []
     for (const n of shown) {
       const key = dayKey(n.createdAt)
@@ -121,7 +128,7 @@ export default function NotificationsPage() {
       else out.push({ key, label, items: [n] })
     }
     return out
-  }, [shown, t])
+  }, [shown, t, now])
 
   const unreadCount = unread ?? items?.filter((n) => !n.readAt).length ?? 0
   const summary = items ? (unreadCount ? t('notifications.unreadCount', { count: unreadCount }) : t('notifications.allRead')) : ''
