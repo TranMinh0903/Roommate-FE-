@@ -259,6 +259,8 @@ Máy chủ ô bản đồ của OpenStreetMap chỉ cho dùng ít (đồ án, ch
 - AI viết giúp (FR-AI-03): gửi thông số phòng và mã dãy (không gửi giá thuê, tiền cọc), nhận bản nháp tiếng Anh không ghi số tiền nào (giá đổi sau khi đăng thì mô tả không bị sai, bảng giá của tin luôn lấy giá mới nhất) thay vào ô mô tả để chủ trọ sửa; "Viết lại" gọi lần nữa. Backend không có API xem số lượt còn lại nên "Còn N/10 lượt hôm nay" chỉ hiện sau lần gọi đầu; hết lượt (`AI_QUOTA_EXCEEDED`) thì khóa nút, AI lỗi (`AI_UNAVAILABLE`) thì báo để tự viết. Dữ liệu giả ghép một bản nháp tiếng Anh từ đúng các thông tin đó, cùng hạn mức 10 lượt mỗi ngày.
 - Sửa tin đã gửi (`?phong=`, nút Sửa, Sửa và gửi lại): mở ở bước 2, dãy không đổi được, trạng thái phòng đổi ở Dãy trọ của tôi. Bước Xem lại nói trước kết quả: tin bị từ chối thì lưu là gửi duyệt lại; tin đã duyệt mà sửa tiêu đề, mô tả, giá thuê, tiền cọc hoặc ảnh thì về Chờ duyệt (liệt kê các trường đã sửa); sửa tiện ích, diện tích, mã phòng, tầng... thì không cần duyệt lại (BR-11, BR-18).
 - Xong: "Đã gửi duyệt" kèm nút Đăng thêm phòng giống phòng này (bản nháp mới giữ giá, diện tích, tiện ích; tiêu đề, ảnh, mô tả để trống; mã phòng tăng một).
+- Mã phòng không trùng trong một dãy (BR-12, không phân biệt hoa thường): trang tải danh sách phòng của chủ trọ để bước 2 báo ngay
+  khi mã đã có; danh sách cũ (phòng vừa tạo ở tab khác) thì backend trả 409 `ROOM_CODE_TAKEN`, lỗi hiện ở ô Mã phòng và quay về bước 2.
 
 ### Lịch xem phòng (chủ trọ)
 

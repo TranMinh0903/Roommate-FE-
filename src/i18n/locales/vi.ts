@@ -1846,6 +1846,7 @@ export const vi = {
       title_one: 'Tiêu đề cần {{min}} đến {{max}} ký tự, hiện có {{count}}.',
       title_other: 'Tiêu đề cần {{min}} đến {{max}} ký tự, hiện có {{count}}.',
       roomCode: 'Mã phòng tối đa {{max}} ký tự.',
+      roomCodeTaken: 'Dãy này đã có phòng mã {{code}}. Đặt mã khác để người thuê và bạn không nhầm phòng.',
       roomType: 'Chọn loại phòng.',
       gender: 'Chọn giới tính được ở.',
       area: 'Diện tích từ {{min}} đến {{max}} m², tối đa một chữ số thập phân.',
@@ -2121,6 +2122,7 @@ export const vi = {
       ROOM_CHANGED: 'Chủ trọ vừa sửa tin. Tải lại để xem bản mới nhất.',
       ROOM_HAS_TENANCY: 'Phòng đang có người thuê.',
       ROOM_FULL: 'Phòng đã đủ người.',
+      ROOM_CODE_TAKEN: 'Dãy này đã có phòng dùng mã phòng này. Đặt mã khác nhé.',
       ACTIVE_TENANCY: 'Đang có lượt thuê hoạt động nên chưa làm được việc này.',
 
       // ---- AI ----
