@@ -100,8 +100,7 @@ export function StepPhotos({ room, errors, propertyId, onChange, onUploading }: 
 
   async function writeWithAi() {
     const area = Number(room.areaM2)
-    const rent = Number(room.monthlyRent)
-    if (!propertyId || !room.areaM2 || !room.monthlyRent || !(area > 0) || !(rent > 0)) {
+    if (!propertyId || !room.areaM2 || !(area > 0)) {
       setAi((a) => ({ ...a, warn: true, error: null }))
       return
     }
@@ -114,8 +113,6 @@ export function StepPhotos({ room, errors, propertyId, onChange, onUploading }: 
         floor: room.floor === '' ? null : Number(room.floor),
         maxOccupants: room.maxOccupants,
         genderRestriction: room.genderRestriction,
-        monthlyRent: rent,
-        deposit: room.deposit === '' ? null : Number(room.deposit),
         amenityIds: room.amenityIds,
       })
       onChange((r) => ({ ...r, description: result.description }))
