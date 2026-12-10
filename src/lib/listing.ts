@@ -11,6 +11,15 @@ export const PHONE_IN_TEXT = /(?<!\d)(?:\+?84|0)(?:[\s.-]?\d){9}(?!\d)/
 /** BR-12: đường link (ListingValidator.LinkRegex) */
 export const LINK_IN_TEXT = /https?:\/\/|www\.|\b[a-z0-9-]+\.(?:com|net|org|vn|info|biz|me|io|xyz|link|site|online)\b|zalo\.me|fb\.com/i
 
+/**
+ * Văn bản có cách liên lạc riêng: số điện thoại, email (bắt theo tên miền) hoặc link (ListingValidator.ContainsContactInfo).
+ * Dùng cho mô tả tin đăng (BR-12) và cho giới thiệu, lời nhắn ở ghép (BR-41, BR-44) vốn hiện cho người khác trước khi lời mời
+ * được chấp nhận.
+ */
+export function containsContactInfo(text: string): boolean {
+  return PHONE_IN_TEXT.test(text) || LINK_IN_TEXT.test(text)
+}
+
 /** "  Phòng   có gác " → "Phòng có gác" (ListingValidator.Collapse) */
 export function collapseSpaces(text: string): string {
   return text.trim().split(/\s+/).filter(Boolean).join(' ')

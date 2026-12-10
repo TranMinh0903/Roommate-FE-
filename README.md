@@ -225,6 +225,9 @@ Máy chủ ô bản đồ của OpenStreetMap chỉ cho dùng ít (đồ án, ch
   8 dòng điểm chi tiết nằm ở hộp chi tiết hồ sơ.
 - Lời mời được chấp nhận thành cuộc trò chuyện loại "Bạn ở ghép" ở màn Tin nhắn (lời nhắn kèm lời mời là tin đầu tiên).
   Lời mời chưa chấp nhận không phải cuộc chat (BR-45): mở bằng link thì báo không tìm thấy kèm nút sang hộp lời mời.
+- Giới thiệu và lời nhắn kèm lời mời hiện cho người khác trước khi lời mời được chấp nhận, nên không được có số điện thoại, email
+  hay link (`containsContactInfo` ở `src/lib/listing.ts`, cùng quy tắc với `ListingValidator.ContainsContactInfo` của backend):
+  form báo lỗi ngay dưới ô, hộp mời khóa nút Gửi.
 - "Đã có phòng": gắn một tin đang hiển thị trong số tin đã lưu. Gắn lượt thuê (`tenancyId`) chưa làm được ở web vì chưa có màn lượt thuê;
   lượt thuê đã gắn từ app vẫn được giữ khi sửa hồ sơ.
 - Dữ liệu giả: 15 người thuê mẫu có hồ sơ quanh 6 trường mẫu (ảnh vẽ ở `public/images/avatars`), chấm điểm bằng bản sao của

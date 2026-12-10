@@ -4,6 +4,7 @@ import type { RoommateInvitation } from '@/types/roommate'
 import { paths } from '@/routes'
 import { ApiError } from '@/api/client'
 import { invitationConversationId, inviteRoommate } from '@/api/roommates'
+import { containsContactInfo } from '@/lib/listing'
 import { ROOMMATE } from '@/lib/rules'
 import { Button } from '@/components/ui/Button'
 import { Dialog } from '@/components/ui/Dialog'
@@ -34,6 +35,9 @@ export function InviteDialog({ target, onClose, onSent, onShowInvitations, onGon
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState<Problem | null>(null)
   const [gone, setGone] = useState(false)
+  const tooLong = message.trim().length > ROOMMATE.messageMax
+  // BR-44: người nhận đọc lời nhắn trước khi chấp nhận, nên không gửi kèm số điện thoại, email hay link
+  const hasContact = containsContactInfo(message)
 
   function close() {
     if (gone) onGone()
@@ -61,7 +65,8 @@ export function InviteDialog({ target, onClose, onSent, onShowInvitations, onGon
         setGone(true)
         return { text: t('roommates.invite.gone') }
       case 'VALIDATION_FAILED':
-        return { text: e.fieldErrors.message ? t('roommates.invite.tooLong', { max: ROOMMATE.messageMax }) : e.message }
+        if (!e.fieldErrors.message) return { text: e.message }
+        return { text: tooLong ? t('roommates.invite.tooLong', { max: ROOMMATE.messageMax }) : t('roommates.invite.contact') }
       default:
         return { text: e.message }
     }
@@ -83,7 +88,6 @@ export function InviteDialog({ target, onClose, onSent, onShowInvitations, onGon
     }
   }
 
-  const tooLong = message.trim().length > ROOMMATE.messageMax
   return (
     <Dialog
       open={target !== null}
@@ -95,7 +99,7 @@ export function InviteDialog({ target, onClose, onSent, onShowInvitations, onGon
           <Button variant="ghost" onClick={close}>
             {t('common.cancel')}
           </Button>
-          <Button iconLeft="send" onClick={send} loading={busy} disabled={tooLong || gone}>
+          <Button iconLeft="send" onClick={send} loading={busy} disabled={tooLong || hasContact || gone}>
             {t('roommates.invite.submit')}
           </Button>
         </>
@@ -117,12 +121,18 @@ export function InviteDialog({ target, onClose, onSent, onShowInvitations, onGon
               rows={4}
               value={message}
               placeholder={t('roommates.invite.placeholder')}
-              aria-invalid={tooLong || undefined}
+              aria-invalid={tooLong || hasContact || undefined}
+              aria-describedby={hasContact ? 'invite-contact-error' : undefined}
               onChange={(e) => setMessage(e.target.value)}
             />
             <span className={tooLong ? `${styles.counter} ${styles.over}` : styles.counter}>
               {message.trim().length}/{ROOMMATE.messageMax}
             </span>
+            {hasContact && (
+              <span id="invite-contact-error" className={styles.error} role="alert">
+                {t('roommates.invite.contact')}
+              </span>
+            )}
           </label>
           <p className={styles.note}>{t('roommates.invite.note')}</p>
           {problem && (

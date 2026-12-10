@@ -11,6 +11,7 @@ import { useUser } from '@/auth/session'
 import { useAsync } from '@/hooks/useAsync'
 import { campusLabel } from '@/lib/labels'
 import { formatDate, formatVnd } from '@/lib/format'
+import { containsContactInfo } from '@/lib/listing'
 import { GUEST_FREQUENCIES, guestLabel, isAccountReady, PREFERRED_GENDERS, preferredGenderLabel, SLEEP_SCHEDULES, sleepLabel, toastProfileIncomplete } from '@/lib/roommate'
 import { ROOMMATE } from '@/lib/rules'
 import { Link } from '@/components/nav/AppLink'
@@ -179,6 +180,8 @@ export function ProfileTab({ mine, account, onSaved, onIncomplete }: ProfileTabP
     if (!value.moveInDate) found.moveInDate = t('roommates.form.errors.moveInRequired')
     else if (value.moveInDate < todayVn()) found.moveInDate = t('roommates.form.errors.moveInPast')
     if (value.bio.trim().length > ROOMMATE.bioMax) found.bio = t('roommates.form.errors.bio', { max: ROOMMATE.bioMax })
+    // BR-41: giới thiệu hiện cho người khác trước khi chấp nhận lời mời, không ghi cách liên lạc riêng
+    else if (containsContactInfo(value.bio)) found.bio = t('roommates.form.errors.bioContact')
     return found
   }
 
@@ -191,7 +194,9 @@ export function ProfileTab({ mine, account, onSaved, onIncomplete }: ProfileTabP
     if (f.budgetMin) found.budgetMin = t('roommates.form.errors.budgetRange', { min: formatVnd(ROOMMATE.budgetMin), max: formatVnd(ROOMMATE.budgetMax) })
     if (f.budgetMax) found.budgetMax = t('roommates.form.errors.budgetOrder')
     if (f.moveInDate) found.moveInDate = t('roommates.form.errors.moveInPast')
-    if (f.bio) found.bio = t('roommates.form.errors.bio', { max: ROOMMATE.bioMax })
+    if (f.bio)
+      found.bio =
+        value.bio.trim().length > ROOMMATE.bioMax ? t('roommates.form.errors.bio', { max: ROOMMATE.bioMax }) : t('roommates.form.errors.bioContact')
     if (f.roomId || f.tenancyId) found.attach = t('roommates.form.errors.attach')
     if (Object.keys(found).length === 0) found.form = error.message
     return found
