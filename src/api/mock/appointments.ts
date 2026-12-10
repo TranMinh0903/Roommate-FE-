@@ -5,6 +5,7 @@ import { mockRooms, type MockRoom } from './data'
 import { invalid, simulate } from './delay'
 import { mutate, requireRole, SAMPLE_LANDLORD_ID, SAMPLE_TENANT_ID, SAMPLE_VIEWERS, settleAppointments, userOf, type Db } from './db'
 import { sampleLandlordRooms } from './landlord'
+import { notify } from './notifications'
 import { detailOf } from './rooms'
 
 // Bản giả của AppointmentService (backend): lịch của người thuê, lịch của chủ trọ, xác nhận, từ chối, hủy.
@@ -210,12 +211,16 @@ export function mockConfirmAppointment(id: string, token: string | null): Promis
       appointment.status = 'Confirmed'
       appointment.confirmedAt = now
       appointment.updatedAt = now
+      notify(data, appointment.tenant.id, 'AppointmentConfirmed', { room: appointment.roomTitle, time: appointment.scheduledAt }, ids(appointment))
       return { ...appointment }
     })
     if (outcome instanceof ApiError) throw outcome
     return outcome
   }, 400)
 }
+
+/** Mã đi kèm thông báo lịch hẹn (AppointmentService: roomId, appointmentId) */
+const ids = (a: Appointment) => ({ roomId: a.roomId, appointmentId: a.id })
 
 function validateReason(reason: string): string {
   const text = reason.trim()
@@ -236,6 +241,7 @@ export function mockRejectAppointment(id: string, token: string | null, reason: 
       appointment.status = 'Rejected'
       appointment.rejectReason = text
       appointment.updatedAt = new Date().toISOString()
+      notify(data, appointment.tenant.id, 'AppointmentRejected', { room: appointment.roomTitle, time: appointment.scheduledAt, reason: text }, ids(appointment))
       return { ...appointment }
     })
   }, 450)
@@ -256,6 +262,9 @@ export function mockCancelAppointment(id: string, token: string | null, reason: 
       appointment.cancelReason = text
       appointment.cancelledById = user.id
       appointment.updatedAt = new Date().toISOString()
+      // Báo bên còn lại (người thuê hủy thì báo chủ trọ và ngược lại)
+      const other = appointment.tenant.id === user.id ? appointment.landlord.id : appointment.tenant.id
+      notify(data, other, 'AppointmentCancelled', { name: user.fullName, room: appointment.roomTitle, time: appointment.scheduledAt, reason: text }, ids(appointment))
       return { ...appointment }
     })
   }, 450)

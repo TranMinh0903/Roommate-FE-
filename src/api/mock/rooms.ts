@@ -8,6 +8,7 @@ import { invalid, simulate } from './delay'
 import { mutate, read, requireRole, settleAppointments, userOf, type Db } from './db'
 import { activeListing, activeProperty, allMockRooms, findMockRoom, isDeletedRoom, ownerOf } from './landlord'
 import { wardInfo } from './locations'
+import { notify } from './notifications'
 import { toCard, travelTo } from './search'
 
 // Bản giả của trang chi tiết phòng, đánh giá, ước tính chi phí, lưu tin, lịch hẹn (RoomSearchService.cs, ReviewService.cs...).
@@ -354,6 +355,11 @@ export function mockCreateAppointment(roomId: string, token: string | null, sche
         updatedAt: created,
       }
       data.appointments.push(appointment)
+      // FR-APT-01: báo chủ trọ có yêu cầu xem phòng mới
+      notify(data, appointment.landlord.id, 'AppointmentRequested', { name: user.fullName, room: appointment.roomTitle, time: appointment.scheduledAt }, {
+        roomId: appointment.roomId,
+        appointmentId: appointment.id,
+      })
       return appointment
     })
   }, 500)

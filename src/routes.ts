@@ -17,6 +17,8 @@ export const paths = {
   viewed: '/da-xem',
   appointments: '/lich-hen',
   messages: '/tin-nhan',
+  /** Trung tâm thông báo (mọi vai trò) */
+  notifications: '/thong-bao',
   /** Màn Tin nhắn mở sẵn một cuộc trò chuyện */
   conversation: (id: string) => `/tin-nhan?hoi-thoai=${id}`,
   /** Tìm bạn ở ghép; ?muc=loi-moi | ho-so | da-an, ?nguoi=<userId> mở sẵn hồ sơ một người */

@@ -1,5 +1,6 @@
 import type { PayoutAccount, ProfileGender, User } from '@/types/auth'
 import type { ChatMessage } from '@/types/chat'
+import type { AppNotification } from '@/types/notification'
 import type { Appointment, PersonSummary } from '@/types/roomDetail'
 import type { GuestFrequency, PreferredGender, RoommateRequestStatus, SleepSchedule } from '@/types/roommate'
 import { ApiError } from '../client'
@@ -165,7 +166,13 @@ export type Db = {
   roomEvents: { roomId: string; type: 'View' | 'PhoneReveal'; viewer: string; at: string }[]
   /** Lần dùng AI viết mô tả (thời điểm), theo id chủ trọ: hạn mức 10 lượt mỗi ngày (BR-70, src/api/mock/ai.ts) */
   aiDescriptionUses: Record<string, string[]>
+  /** Trung tâm thông báo (src/api/mock/notifications.ts), mọi người dùng chung một danh sách */
+  notifications: MockNotification[]
+  /** Người dùng đã được thêm thông báo mẫu */
+  notificationsSeeded?: string[]
 }
+
+export type MockNotification = AppNotification & { userId: string }
 
 const KEY = 'roommate.mock.db'
 
@@ -222,6 +229,7 @@ function seed(): Db {
     })(),
     roomEvents: [],
     aiDescriptionUses: {},
+    notifications: [],
   }
 }
 
